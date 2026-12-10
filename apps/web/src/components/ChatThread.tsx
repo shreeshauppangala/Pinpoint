@@ -95,6 +95,7 @@ export function ChatThread({ conversationId, initialMessages, onSelectSource }: 
           void queryClient.invalidateQueries({ queryKey: ['conversation', conversationId] });
         },
         onError: (errMsg) => {
+          setMessages((prev) => prev.filter((m) => m.id !== optimisticUserMsg.id));
           setStreamError(errMsg);
           setLastFailedQuestion(trimmed);
         },
@@ -104,6 +105,7 @@ export function ChatThread({ conversationId, initialMessages, onSelectSource }: 
         err instanceof ApiClientError
           ? err.message
           : 'Connection lost while streaming answer. Please retry.';
+      setMessages((prev) => prev.filter((m) => m.id !== optimisticUserMsg.id));
       setStreamError(msg);
       setLastFailedQuestion(trimmed);
     } finally {

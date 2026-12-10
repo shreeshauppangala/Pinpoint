@@ -57,7 +57,6 @@ jobs collection  Retrieval service    Google Gemini API
    v                |
 Ingestion worker    |  Gemini Embeddings API
  parse > chunk >    |  (gemini-embedding-001)
- parse > chunk >    |
  embed > store      v
    |           MongoDB (replica set)
    +--------->  users, sessions, documents,
@@ -115,7 +114,7 @@ Storage volume (original files, random UUID keys)
 
 - **Automated tests (all passing against `mongodb/mongodb-atlas-local`, with mocked `EmbeddingProvider`, `VisionProvider`, and `ChatLlmProvider`):**
   - `@pinpoint/shared`: **6/6** passing (`packages/shared/src/index.test.ts`)
-  - `@pinpoint/api`: **40/40** passing across 10 test files (`config`, `chunk`, `migrate`, `health`, `auth`, `ingestion`, `chat`, `versions-deletion`, `isolation-hardening`, `scoped-db`)
+  - `@pinpoint/api`: **41/41** passing across 10 test files (`config`, `chunk`, `migrate`, `health`, `auth`, `ingestion`, `chat`, `versions-deletion`, `isolation-hardening`, `scoped-db`)
 - **Live-provider evaluation set:** The manual 25-question live evaluation run against external documents (`PRD section 14`) has **not** been run in this workspace (requires a live `GEMINI_API_KEY`). `MIN_SIMILARITY=0.62` is therefore currently at its PRD starting default rather than empirically tuned on live embeddings.
 
 ---

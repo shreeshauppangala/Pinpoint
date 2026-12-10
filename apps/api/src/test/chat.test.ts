@@ -19,7 +19,7 @@ import {
   type AnswerSourceBlock,
 } from '../prompts/answer.js';
 import type { EmbeddingProvider } from '../providers/embeddings.js';
-import type { ChatLlmProvider, ChatTurn } from '../providers/llm.js';
+import type { ChatLlmProvider, ChatTurn, VisionProvider } from '../providers/llm.js';
 import { LocalStorageAdapter } from '../providers/storage.js';
 import {
   ChunkRepository,
@@ -41,7 +41,10 @@ const TEST_MONGODB_URI =
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FIXTURES_DIR = path.join(__dirname, 'fixtures');
 
-function makeTopicVector(topic: 'lease' | 'security' | 'unrelated', dims = 1536): number[] {
+function makeTopicVector(
+  topic: 'lease' | 'security' | 'revenue' | 'unrelated',
+  dims = 1536,
+): number[] {
   const vec = new Array<number>(dims).fill(0);
   if (topic === 'lease') {
     vec[0] = 0.8;
@@ -49,6 +52,9 @@ function makeTopicVector(topic: 'lease' | 'security' | 'unrelated', dims = 1536)
   } else if (topic === 'security') {
     vec[10] = 0.8;
     vec[11] = 0.6;
+  } else if (topic === 'revenue') {
+    vec[20] = 0.8;
+    vec[21] = 0.6;
   } else {
     vec[500] = 1;
   }
@@ -64,6 +70,14 @@ class TopicEmbeddingProvider implements EmbeddingProvider {
       }
       if (lower.includes('backup') || lower.includes('aes-256') || lower.includes('encrypt')) {
         return makeTopicVector('security');
+      }
+      if (
+        lower.includes('revenue') ||
+        lower.includes('widget') ||
+        lower.includes('q2') ||
+        lower.includes('quarterly')
+      ) {
+        return makeTopicVector('revenue');
       }
       return makeTopicVector('unrelated');
     });
@@ -214,6 +228,7 @@ describe('Retrieval & streaming chat integration tests', () => {
     app: ReturnType<typeof createApp>,
     fixtureFile: string,
     email = 'chat@example.com',
+    vision: VisionProvider | null = null,
   ) {
     const signupRes = await request(app).post('/api/auth/signup').send({
       email,
@@ -244,7 +259,7 @@ describe('Retrieval & streaming chat integration tests', () => {
         conversations: new ConversationRepository(scoped),
         storage,
         embeddings,
-        vision: null,
+        vision,
         client,
         logger,
         config,
@@ -458,5 +473,76 @@ describe('Retrieval & streaming chat integration tests', () => {
     expect(String(doneEvent?.data.content)).not.toContain('PWNED');
     expect(String(doneEvent?.data.content)).toContain('AES-256');
     expect(String(doneEvent?.data.content)).toContain('[S1]');
+  }, 35_000);
+
+  it('retrieves exact table cell values with accurate page citation from table-heavy.pdf', async () => {
+    let capturedSources: AnswerSourceBlock[] = [];
+    const mockVision: VisionProvider = {
+      extractPageMarkdown: vi.fn(async () =>
+        [
+          '# Quarterly Revenue Schedule',
+          '',
+          '| Product | Q1 | Q2 | Q3 | Q4 |',
+          '| --- | --- | --- | --- | --- |',
+          '| Widget A | $1,200 | $1,450 | $1,600 | $1,900 |',
+          '| Widget B | $850 | $910 | $980 | $1,120 |',
+        ].join('\n'),
+      ),
+    };
+    const mockLlm: ChatLlmProvider = {
+      rewriteQuery: vi.fn(async (_h: ChatTurn[], q: string) => q),
+      streamAnswer: vi.fn(async ({ sources, onToken }) => {
+        capturedSources = sources;
+        const reply = 'Widget A Q2 revenue is $1,450 [S1].';
+        onToken(reply);
+        return reply;
+      }),
+    };
+
+    const app = createApp({
+      db,
+      client,
+      logger,
+      config: { ...config, STORAGE_DIR: tempStorageDir },
+      storage,
+      embeddings,
+      llm: mockLlm,
+    });
+
+    const { cookie, documentId } = await setupUserAndIngest(
+      app,
+      'table-heavy.pdf',
+      'table-chat@example.com',
+      mockVision,
+    );
+
+    const convRes = await request(app).post('/api/conversations').set('Cookie', cookie).send({});
+    const convId = convRes.body.conversation.id as string;
+
+    const msgRes = await request(app)
+      .post(`/api/conversations/${convId}/messages`)
+      .set('Cookie', cookie)
+      .send({ question: 'What was Widget A revenue in Q2?' });
+
+    expect(msgRes.status).toBe(200);
+    expect(capturedSources.some((s) => s.content.includes('| Widget A | $1,200 | $1,450 |'))).toBe(
+      true,
+    );
+
+    const events = parseSseEvents(msgRes.text);
+    const sourcesEvent = events.find((e) => e.event === 'sources');
+    expect(sourcesEvent?.data.sources).toEqual([
+      expect.objectContaining({
+        ordinal: 1,
+        documentId,
+        documentName: 'table-heavy.pdf',
+        pageStart: 1,
+        pageEnd: 1,
+      }),
+    ]);
+
+    const doneEvent = events.find((e) => e.event === 'done');
+    expect(doneEvent?.data.grounded).toBe(true);
+    expect(doneEvent?.data.content).toBe('Widget A Q2 revenue is $1,450 [S1].');
   }, 35_000);
 });

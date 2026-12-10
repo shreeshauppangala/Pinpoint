@@ -13,10 +13,10 @@
 | File storage | StorageAdapter interface, local disk volume by default | Simple to run; S3 adapter is a documented extension |
 | PDF text | unpdf (pdf.js based) with per-page text and positions | Page-accurate extraction in Node |
 | Page splitting | pdf-lib | Extract single pages to send to the vision fallback |
-| Table and scanned fallback | Claude vision (PDF page as a document block) returning markdown | Best table fidelity for hard pages; used selectively to control cost |
-| Embeddings | OpenAI text-embedding-3-small, 1536 dims, behind an EmbeddingProvider interface | Anthropic does not offer embeddings; Voyage is a drop-in alternative |
-| Answer model | Anthropic SDK, model from env ANSWER_MODEL (default claude-sonnet-5-5) | Strong instruction-following and grounding |
-| Query rewrite model | env REWRITE_MODEL (default claude-haiku-5-5) | Cheap, fast follow-up condensing |
+| Table and scanned fallback | Gemini vision (`gemini-3.5-flash`, PDF page as inline PDF bytes) returning markdown | Table fidelity for hard pages; used selectively to control cost (`VISION_MODEL`) |
+| Embeddings | Google Gemini `gemini-embedding-001`, 1536 dims (L2-normalized), behind an `EmbeddingProvider` interface | Single `GEMINI_API_KEY` across embeddings, vision, rewrite, and answers (see `docs/DECISIONS.md`) |
+| Answer model | `@google/genai`, model from env `ANSWER_MODEL` (default `gemini-3.5-flash`) | Fast grounded streaming with `thinkingBudget: 0` and transient fallback |
+| Query rewrite model | env `REWRITE_MODEL` (default `gemini-3.5-flash-lite`) | Cheap, fast follow-up condensing |
 | Auth | Argon2id hashes, opaque random session tokens (hash stored), httpOnly SameSite=Lax cookie | Revocable and simple; no JWT pitfalls |
 | Same-origin | Next.js rewrites proxy /api/* to Express | Cookies work without CORS complexity |
 | Streaming | Server-Sent Events from Express | Simple and robust |
@@ -37,11 +37,11 @@ Express API ----------------------------+
    |                |                    |
    | insert job     | SSE answer stream  |
    v                v                    v
-jobs collection  Retrieval service    Anthropic API
+jobs collection  Retrieval service    Google Gemini API
    |             (hybrid search)      (rewrite, answer, vision)
    v                |
-Ingestion worker    |  OpenAI embeddings API
- parse > chunk >    |
+Ingestion worker    |  Gemini Embeddings API
+ parse > chunk >    |  (gemini-embedding-001)
  embed > store      v
    |           MongoDB (replica set)
    +--------->  users, sessions, documents,
@@ -144,7 +144,7 @@ All routes are under `/api`, JSON unless noted, validated with zod schemas from 
 ## 7. Ingestion pipeline
 
 1. **Accept.** Multer streams to a temp file. Check size, extension allowlist and magic bytes. Compute SHA-256. If the user already has this hash, return the existing document. If the filename matches and no replacesDocumentId was sent, return 409. Move the file to storage under a random UUID key, insert the document as `queued`, insert a job into the `jobs` collection, return 202.
-2. **Parse** (worker, status `processing`). For each page, extract text with positions. Compute a table-likelihood score (many short aligned lines, high numeric density, repeated column spacing). Pages that score high, or have fewer than about 40 characters of text, go to the vision fallback: split the page with pdf-lib, send it to Claude as a document block, and ask for faithful markdown with tables as markdown tables and no commentary. Cap vision pages per document (default 40). Pages beyond the cap, or still unreadable, add a warning entry and are counted (ING-4). TXT and MD files are treated as one logical page per roughly 3,000 characters for citation purposes.
+2. **Parse** (worker, status `processing`). For each page, extract text with positions. Compute a table-likelihood score (many short aligned lines, high numeric density, repeated column spacing). Pages that score high, or have fewer than about 40 characters of text, go to the vision fallback: split the page with pdf-lib, send it to the vision LLM (`GeminiLlmProvider`) as inline PDF bytes, and ask for faithful markdown with tables as markdown tables and no commentary. Cap vision pages per document (default 40). Pages beyond the cap, or still unreadable, add a warning entry and are counted (ING-4). TXT and MD files are treated as one logical page per roughly 3,000 characters for citation purposes.
 3. **Fail fast.** If no readable text results, mark the document `failed` with a clear reason.
 4. **Chunk.** Work page by page, respecting headings and paragraph boundaries. Target about 500 tokens with about 60 tokens of overlap. Tables are atomic chunks (`kind = 'table'`); a table over about 800 tokens is split by row groups with the header row repeated in each piece. Record `pageStart`, `pageEnd` and the nearest heading as `section`.
 5. **Embed.** Embed `Document: <name> | Page: <n> | Section: <heading>` plus the chunk text (the prefix helps retrieval but is not stored in `content`). Batch 64 per request, with retry and backoff.
@@ -221,12 +221,11 @@ If the model output is `NOT_FOUND`, show the standard message: `I could not find
 ```bash
 MONGODB_URI=mongodb://db:27017/pinpoint?directConnection=true
 SESSION_SECRET=change-me
-ANTHROPIC_API_KEY=
-OPENAI_API_KEY=
-ANSWER_MODEL=claude-sonnet-5-5
-REWRITE_MODEL=claude-haiku-5-5
-VISION_MODEL=claude-sonnet-5-5
-EMBEDDING_MODEL=text-embedding-3-small
+GEMINI_API_KEY=
+ANSWER_MODEL=gemini-3.5-flash
+REWRITE_MODEL=gemini-3.5-flash-lite
+VISION_MODEL=gemini-3.5-flash
+EMBEDDING_MODEL=gemini-embedding-001
 EMBEDDING_DIMS=1536
 MIN_SIMILARITY=0.62
 MAX_FILE_MB=25
@@ -237,6 +236,6 @@ STORAGE_DIR=/data/files
 WEB_ORIGIN=http://localhost:3000
 ```
 
-**docker-compose.yml services:** `db` (mongodb/mongodb-atlas-local, a single-node replica set with Atlas Search and Vector Search built in, with a healthcheck), `api` (runs migrations, then starts Express), `worker` (same image, runs the Mongo-backed job consumer), `web` (Next.js). Shared named volume for `/data/files`. Run with `cp .env.example .env`, add the two API keys, then `docker compose up --build`.
+**docker-compose.yml services:** `db` (mongodb/mongodb-atlas-local, a single-node replica set with Atlas Search and Vector Search built in, with a healthcheck), `api` (runs migrations, then starts Express), `worker` (same image, runs the Mongo-backed job consumer), `web` (Next.js). Shared named volume for `/data/files`. Run with `cp .env.example .env`, add `GEMINI_API_KEY`, then `docker compose up --build`.
 
 **Deploy option:** web on Vercel, api and worker on Railway or Fly.io, MongoDB Atlas (check that your tier supports Vector Search and Atlas Search), files on a persistent volume or S3-compatible bucket. A deployed URL is nice, but the one-command local run is the safer deliverable; do both only if time allows.

@@ -10,26 +10,31 @@ function createMockDb() {
   const createdSearchIndexes: Array<{ collection: string; index: unknown }> = [];
   const appliedMigrations: Array<{ _id: string; appliedAt: Date }> = [];
 
-  const makeCollection = (name: string) => ({
-    createIndex: vi.fn(async (spec: unknown, options?: unknown) => {
-      createdIndexes.push({ collection: name, spec, options });
-      return `${name}_idx`;
-    }),
-    listSearchIndexes: vi.fn(() => ({
-      toArray: vi.fn(async () => []),
-    })),
-    createSearchIndex: vi.fn(async (index: unknown) => {
-      createdSearchIndexes.push({ collection: name, index });
-      return 'search_idx';
-    }),
-    find: vi.fn(() => ({
-      toArray: vi.fn(async () => [...appliedMigrations]),
-    })),
-    insertOne: vi.fn(async (doc: { _id: string; appliedAt: Date }) => {
-      appliedMigrations.push(doc);
-      return { acknowledged: true };
-    }),
-  });
+  const makeCollection = (name: string) => {
+    const searchIndexesForCol: Array<{ name: string; status: string; queryable: boolean }> = [];
+    return {
+      createIndex: vi.fn(async (spec: unknown, options?: unknown) => {
+        createdIndexes.push({ collection: name, spec, options });
+        return `${name}_idx`;
+      }),
+      listSearchIndexes: vi.fn(() => ({
+        toArray: vi.fn(async () => [...searchIndexesForCol]),
+      })),
+      createSearchIndex: vi.fn(async (index: unknown) => {
+        createdSearchIndexes.push({ collection: name, index });
+        const indexName = (index as { name?: string }).name ?? 'search_idx';
+        searchIndexesForCol.push({ name: indexName, status: 'READY', queryable: true });
+        return 'search_idx';
+      }),
+      find: vi.fn(() => ({
+        toArray: vi.fn(async () => [...appliedMigrations]),
+      })),
+      insertOne: vi.fn(async (doc: { _id: string; appliedAt: Date }) => {
+        appliedMigrations.push(doc);
+        return { acknowledged: true };
+      }),
+    };
+  };
 
   const collections = new Map<string, ReturnType<typeof makeCollection>>();
 

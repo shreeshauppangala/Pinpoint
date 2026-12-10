@@ -114,6 +114,45 @@ export async function up({ db, logger, embeddingDims }: MigrationContext): Promi
     );
     logger.info('Created Atlas Search index chunks_text');
   }
+
+  await waitForSearchIndexesReady(cols.chunks, ['chunks_vec', 'chunks_text'], logger);
+}
+
+async function waitForSearchIndexesReady(
+  chunksCollection: ReturnType<typeof getCollections>['chunks'],
+  indexNames: string[],
+  logger: Logger,
+  timeoutMs = 30_000,
+): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+
+  while (Date.now() < deadline) {
+    const indexes = (await chunksCollection.listSearchIndexes().toArray()) as Array<{
+      name?: string;
+      status?: string;
+      queryable?: boolean;
+    }>;
+
+    for (const idx of indexes) {
+      if (idx.name && indexNames.includes(idx.name) && idx.status === 'FAILED') {
+        throw new Error(`Atlas search index ${idx.name} entered FAILED state`);
+      }
+    }
+
+    const allReady = indexNames.every((name) => {
+      const idx = indexes.find((entry) => entry.name === name);
+      return Boolean(idx && (idx.queryable === true || idx.status === 'READY'));
+    });
+
+    if (allReady) {
+      logger.info({ indexNames }, 'Atlas search indexes are READY');
+      return;
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+
+  logger.warn({ indexNames }, 'Timed out waiting for Atlas search indexes to become ready');
 }
 
 export const migration001 = {

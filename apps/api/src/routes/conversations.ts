@@ -18,11 +18,13 @@ import { ChatService } from '../services/chatService.js';
 export interface ConversationsRouterDeps {
   chatService: ChatService;
   requireUser: RequestHandler;
+  chatRateLimiter?: RequestHandler;
 }
 
 export function createConversationsRouter({
   chatService,
   requireUser,
+  chatRateLimiter,
 }: ConversationsRouterDeps): Router {
   const router = Router();
   router.use(requireUser);
@@ -62,7 +64,9 @@ export function createConversationsRouter({
     res.status(200).json({ ok: true });
   });
 
-  router.post('/:id/messages', async (req, res) => {
+  const messageMiddlewares: RequestHandler[] = chatRateLimiter ? [chatRateLimiter] : [];
+
+  router.post('/:id/messages', ...messageMiddlewares, async (req, res) => {
     const params = ConversationIdParamSchema.safeParse(req.params);
     if (!params.success) {
       throw new ValidationError('Invalid conversation ID');

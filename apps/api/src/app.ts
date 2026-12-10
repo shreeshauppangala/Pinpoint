@@ -7,7 +7,12 @@ import { pinoHttp } from 'pino-http';
 import type { AppConfig } from './config.js';
 import { AppError } from './errors.js';
 import { createOriginCheck } from './middleware/originCheck.js';
-import { createAuthRateLimiters, type AuthRateLimitOptions } from './middleware/rateLimit.js';
+import {
+  createAuthRateLimiters,
+  createUserRateLimiter,
+  type AuthRateLimitOptions,
+  type UserRateLimitOptions,
+} from './middleware/rateLimit.js';
 import { createRequireUser } from './middleware/requireUser.js';
 import { OpenAIEmbeddingProvider, type EmbeddingProvider } from './providers/embeddings.js';
 import { AnthropicLlmProvider, type ChatLlmProvider } from './providers/llm.js';
@@ -37,6 +42,8 @@ export interface AppDependencies {
   embeddings?: EmbeddingProvider;
   llm?: ChatLlmProvider;
   authRateLimit?: AuthRateLimitOptions;
+  uploadRateLimit?: UserRateLimitOptions;
+  chatRateLimit?: UserRateLimitOptions;
 }
 
 export function createApp({
@@ -48,12 +55,24 @@ export function createApp({
   embeddings,
   llm,
   authRateLimit,
+  uploadRateLimit,
+  chatRateLimit,
 }: AppDependencies): Express {
   const app = express();
 
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
-  app.use(helmet());
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'none'"],
+          frameAncestors: ["'none'"],
+        },
+      },
+      referrerPolicy: { policy: 'no-referrer' },
+    }),
+  );
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
   app.use(
@@ -130,6 +149,18 @@ export function createApp({
 
   const requireUser = createRequireUser(authService);
   const authRateLimiters = createAuthRateLimiters(authRateLimit);
+  const uploadRateLimiter = createUserRateLimiter({
+    windowMs: 60_000,
+    maxRequests: 20,
+    message: 'Too many document uploads. Please wait a minute and try again.',
+    ...uploadRateLimit,
+  });
+  const chatRateLimiter = createUserRateLimiter({
+    windowMs: 60_000,
+    maxRequests: 30,
+    message: 'Too many chat requests. Please wait a minute and try again.',
+    ...chatRateLimit,
+  });
 
   app.use('/api', createHealthRouter(db));
   app.use(
@@ -146,6 +177,7 @@ export function createApp({
     createDocumentsRouter({
       documentService,
       requireUser,
+      uploadRateLimiter,
       config,
     }),
   );
@@ -154,6 +186,7 @@ export function createApp({
     createConversationsRouter({
       chatService,
       requireUser,
+      chatRateLimiter,
     }),
   );
 

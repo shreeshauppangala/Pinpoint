@@ -6,6 +6,32 @@ export interface AuthRateLimitOptions {
   maxAttempts?: number;
 }
 
+export interface UserRateLimitOptions {
+  windowMs?: number;
+  maxRequests?: number;
+  message?: string;
+}
+
+export function createUserRateLimiter(options: UserRateLimitOptions = {}): RequestHandler {
+  const windowMs = options.windowMs ?? 60_000;
+  const maxRequests = options.maxRequests ?? 20;
+  const message = options.message ?? 'Rate limit exceeded. Please slow down and try again.';
+
+  return rateLimit({
+    windowMs,
+    limit: maxRequests,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    keyGenerator: (req) => {
+      if (req.userId) {
+        return `user:${req.userId}`;
+      }
+      return 'anonymous';
+    },
+    message: { error: message },
+  });
+}
+
 export function createAuthRateLimiters(options: AuthRateLimitOptions = {}): RequestHandler[] {
   const windowMs = options.windowMs ?? 60_000;
   const maxAttempts = options.maxAttempts ?? 5;

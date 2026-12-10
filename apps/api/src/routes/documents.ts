@@ -19,12 +19,14 @@ import { DocumentService, DocumentUploadConflictError } from '../services/docume
 export interface DocumentsRouterDeps {
   documentService: DocumentService;
   requireUser: RequestHandler;
+  uploadRateLimiter?: RequestHandler;
   config: Pick<AppConfig, 'STORAGE_DIR' | 'MAX_FILE_MB'>;
 }
 
 export function createDocumentsRouter({
   documentService,
   requireUser,
+  uploadRateLimiter,
   config,
 }: DocumentsRouterDeps): Router {
   const router = Router();
@@ -51,7 +53,11 @@ export function createDocumentsRouter({
 
   router.use(requireUser);
 
-  router.post('/', upload.single('file'), async (req, res) => {
+  const uploadMiddleware: RequestHandler[] = uploadRateLimiter
+    ? [uploadRateLimiter, upload.single('file')]
+    : [upload.single('file')];
+
+  router.post('/', ...uploadMiddleware, async (req, res) => {
     const file = req.file;
     if (!file) {
       throw new ValidationError('No file provided');

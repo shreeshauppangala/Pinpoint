@@ -16,7 +16,10 @@
   },
   "dependencies": {
     "@askmydocs/shared": "*",
+    "@node-rs/argon2": "^2.2.2",
+    "cookie-parser": "^1.4.7",
     "express": "^5.1.0",
+    "express-rate-limit": "^8.7.5",
     "helmet": "^8.1.0",
     "mongodb": "^6.15.0",
     "pino": "^9.6.0",
@@ -24,6 +27,7 @@
     "zod": "^3.24.2"
   },
   "devDependencies": {
+    "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.1",
     "@types/node": "^22.13.10",
     "@types/supertest": "^6.0.2",

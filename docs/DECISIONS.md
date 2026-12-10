@@ -1,3 +1,15 @@
 # Architectural Decisions
 
 Running log of trade-offs and deviations made during implementation.
+
+## 2026-12-10: Use `@node-rs/argon2` for Argon2id password hashing
+
+- **Choice:** `@node-rs/argon2` with `Algorithm.Argon2id` (`2`).
+- **Alternative:** `argon2` (`node-argon2`), which can require `python3`, `make`, and `g++` via `node-gyp` on `node:22-alpine` (`musl`).
+- **Why:** `@node-rs/argon2` ships prebuilt `linux-x64-musl` and `linux-arm64-musl` binaries, avoiding native build toolchains in the Docker image while providing standard Argon2id hashing.
+
+## 2026-12-10: Origin check enforcement on non-GET requests
+
+- **Choice:** Validate `Origin` (and `Referer` fallback) against `WEB_ORIGIN` on every non-GET/HEAD/OPTIONS request; in `production`, reject cookie-bearing mutations that omit both `Origin` and `Referer`.
+- **Alternative:** Unconditionally reject every non-GET request lacking an `Origin` header in all environments.
+- **Why:** Browsers always send `Origin` on cross-origin and same-origin mutations; allowing omitted `Origin` in non-production when no mismatched header is sent keeps CLI/Supertest harnesses clean while still rejecting forged or missing origins in production.

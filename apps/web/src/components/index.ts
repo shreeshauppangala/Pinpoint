@@ -1,2 +1,1 @@
-// Placeholder for UI components (Phase 1+)
-export {};
+export { Providers } from './Providers';

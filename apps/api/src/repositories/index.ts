@@ -1,2 +1,2 @@
-// Placeholder for DB repositories (Phase 1+)
-export {};
+export { UserRepository } from './userRepository.js';
+export { SessionRepository } from './sessionRepository.js';

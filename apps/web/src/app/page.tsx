@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 export default function HomePage() {
   return (
     <main className="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center px-6 py-16 text-center">
@@ -6,9 +8,20 @@ export default function HomePage() {
         Sign up, upload your documents, and ask questions in plain language. Every answer shows
         exactly where it came from, or says it could not find one.
       </p>
-      <p className="mt-6 rounded-md border border-slate-200 bg-white px-4 py-2 text-sm text-slate-500">
-        Workspace scaffold ready. Authentication and document workflows coming in the next phases.
-      </p>
+      <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+        <Link
+          href="/login"
+          className="rounded-md bg-slate-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-slate-800"
+        >
+          Sign in
+        </Link>
+        <Link
+          href="/signup"
+          className="rounded-md border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-900 hover:bg-slate-50"
+        >
+          Create account
+        </Link>
+      </div>
     </main>
   );
 }

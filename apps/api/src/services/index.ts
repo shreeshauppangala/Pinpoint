@@ -1,2 +1,1 @@
-// Placeholder for domain services (Phase 1+)
-export {};
+export { AuthService, SESSION_COOKIE_NAME, hashSessionToken } from './authService.js';

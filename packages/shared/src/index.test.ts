@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { HealthResponseSchema, LoginInputSchema, SignupInputSchema, UuidSchema } from './index.js';
+import {
+  DocumentPageParamsSchema,
+  DocumentPublicSchema,
+  HealthResponseSchema,
+  LoginInputSchema,
+  SignupInputSchema,
+  UploadDocumentFieldsSchema,
+  UuidSchema,
+} from './index.js';
 
 describe('shared schemas', () => {
   it('validates a valid health response', () => {
@@ -41,5 +49,31 @@ describe('shared schemas', () => {
     });
     expect(badEmail.success).toBe(false);
     expect(badPassword.success).toBe(false);
+  });
+
+  it('validates document schemas and page params', () => {
+    const doc = DocumentPublicSchema.parse({
+      id: '11111111-1111-4111-8111-111111111111',
+      filename: 'contract.pdf',
+      mime: 'application/pdf',
+      sizeBytes: 1024,
+      status: 'ready',
+      warnings: [],
+      pageCount: 4,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+    expect(doc.status).toBe('ready');
+
+    const params = DocumentPageParamsSchema.parse({
+      id: '11111111-1111-4111-8111-111111111111',
+      n: '2',
+    });
+    expect(params.n).toBe(2);
+
+    const badReplace = UploadDocumentFieldsSchema.safeParse({
+      replacesDocumentId: { $ne: null },
+    });
+    expect(badReplace.success).toBe(false);
   });
 });

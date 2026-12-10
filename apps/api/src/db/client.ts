@@ -13,6 +13,7 @@ export async function connectToDatabase(
   const client = new MongoClient(config.MONGODB_URI, {
     maxPoolSize: 20,
     serverSelectionTimeoutMS: 10000,
+    ignoreUndefined: true,
   });
   await client.connect();
   const db = client.db();

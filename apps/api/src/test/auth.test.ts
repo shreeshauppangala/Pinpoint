@@ -37,7 +37,10 @@ describe('Auth integration tests', () => {
   let db: Db;
 
   beforeAll(async () => {
-    client = new MongoClient(TEST_MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
+    client = new MongoClient(TEST_MONGODB_URI, {
+      serverSelectionTimeoutMS: 5000,
+      ignoreUndefined: true,
+    });
     await client.connect();
     db = client.db();
     const { users, sessions } = getCollections(db);

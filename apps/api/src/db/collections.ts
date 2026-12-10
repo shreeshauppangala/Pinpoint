@@ -15,6 +15,11 @@ export interface SessionDoc {
   createdAt: Date;
 }
 
+export interface DocumentPageText {
+  page: number;
+  text: string;
+}
+
 export interface DocumentDoc {
   _id: string;
   userId: string;
@@ -27,6 +32,7 @@ export interface DocumentDoc {
   statusDetail?: string;
   warnings: DocumentWarning[];
   pageCount?: number;
+  pages?: DocumentPageText[];
   replacesId?: string;
   createdAt: Date;
   updatedAt: Date;

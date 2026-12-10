@@ -1,9 +1,18 @@
 import { mkdir } from 'node:fs/promises';
 import { loadConfig } from './config.js';
-import { createLogger } from './logger.js';
 import { connectToDatabase } from './db/client.js';
+import { createLogger } from './logger.js';
+import {
+  AnthropicLlmProvider,
+  LocalStorageAdapter,
+  OpenAIEmbeddingProvider,
+} from './providers/index.js';
+import { ChunkRepository, DocumentRepository, JobRepository } from './repositories/index.js';
+import { IngestionService } from './services/ingestionService.js';
+import { IngestionWorker } from './services/ingestionWorker.js';
 
 const POLL_INTERVAL_MS = 2000;
+const SWEEP_INTERVAL_MS = 60_000;
 
 async function main(): Promise<void> {
   const config = loadConfig();
@@ -11,25 +20,72 @@ async function main(): Promise<void> {
 
   await mkdir(config.STORAGE_DIR, { recursive: true });
   const conn = await connectToDatabase(config);
+
+  const documents = new DocumentRepository(conn.db);
+  const chunks = new ChunkRepository(conn.db);
+  const jobs = new JobRepository(conn.db);
+  const storage = new LocalStorageAdapter(config.STORAGE_DIR);
+  const embeddings = new OpenAIEmbeddingProvider({
+    apiKey: config.OPENAI_API_KEY,
+    model: config.EMBEDDING_MODEL,
+    dimensions: config.EMBEDDING_DIMS,
+  });
+  const vision = config.ANTHROPIC_API_KEY
+    ? new AnthropicLlmProvider({
+        apiKey: config.ANTHROPIC_API_KEY,
+        visionModel: config.VISION_MODEL,
+      })
+    : null;
+
+  const ingestion = new IngestionService({
+    documents,
+    chunks,
+    storage,
+    embeddings,
+    vision,
+    client: conn.client,
+    logger,
+    config,
+  });
+
+  const worker = new IngestionWorker({
+    jobs,
+    documents,
+    ingestion,
+    logger,
+  });
+
+  await worker.sweepExpiredLeases();
   logger.info('Ingestion worker connected to MongoDB and ready');
 
   let stopping = false;
-  const timer = setInterval(() => {
-    if (!stopping) {
-      logger.trace('Worker poll tick (no job handlers registered in scaffold)');
-    }
-  }, POLL_INTERVAL_MS);
+  let lastSweepAt = Date.now();
 
   const shutdown = async (signal: string): Promise<void> => {
     stopping = true;
     logger.info({ signal }, 'Shutting down worker');
-    clearInterval(timer);
     await conn.close();
     process.exit(0);
   };
 
   process.on('SIGINT', () => void shutdown('SIGINT'));
   process.on('SIGTERM', () => void shutdown('SIGTERM'));
+
+  while (!stopping) {
+    try {
+      if (Date.now() - lastSweepAt >= SWEEP_INTERVAL_MS) {
+        await worker.sweepExpiredLeases();
+        lastSweepAt = Date.now();
+      }
+      const processed = await worker.runOnce();
+      if (!processed) {
+        await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
+      }
+    } catch (err) {
+      logger.error({ err }, 'Worker loop error');
+      await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
+    }
+  }
 }
 
 main().catch((err) => {

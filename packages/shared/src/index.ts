@@ -48,6 +48,57 @@ export const DocumentWarningSchema = z.object({
 });
 export type DocumentWarning = z.infer<typeof DocumentWarningSchema>;
 
+export const DocumentPublicSchema = z.object({
+  id: UuidSchema,
+  filename: z.string().min(1),
+  mime: z.string().min(1),
+  sizeBytes: z.number().int().nonnegative(),
+  status: DocumentStatusSchema,
+  statusDetail: z.string().optional(),
+  warnings: z.array(DocumentWarningSchema),
+  pageCount: z.number().int().positive().optional(),
+  replacesId: UuidSchema.optional(),
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+});
+export type DocumentPublic = z.infer<typeof DocumentPublicSchema>;
+
+export const DocumentListResponseSchema = z.object({
+  documents: z.array(DocumentPublicSchema),
+});
+export type DocumentListResponse = z.infer<typeof DocumentListResponseSchema>;
+
+export const DocumentDetailResponseSchema = z.object({
+  document: DocumentPublicSchema,
+});
+export type DocumentDetailResponse = z.infer<typeof DocumentDetailResponseSchema>;
+
+export const DocumentPageResponseSchema = z.object({
+  documentId: UuidSchema,
+  page: z.number().int().positive(),
+  text: z.string(),
+});
+export type DocumentPageResponse = z.infer<typeof DocumentPageResponseSchema>;
+
+export const UploadConflictResponseSchema = z.object({
+  error: z.string(),
+  candidate: DocumentPublicSchema,
+});
+export type UploadConflictResponse = z.infer<typeof UploadConflictResponseSchema>;
+
+export const DocumentIdParamSchema = z.object({
+  id: UuidSchema,
+});
+
+export const DocumentPageParamsSchema = z.object({
+  id: UuidSchema,
+  n: z.coerce.number().int().positive(),
+});
+
+export const UploadDocumentFieldsSchema = z.object({
+  replacesDocumentId: UuidSchema.optional(),
+});
+
 export const MessageSourceSchema = z.object({
   ordinal: z.number().int().positive(),
   documentId: UuidSchema,

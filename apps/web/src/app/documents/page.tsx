@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
+import { DocumentList, UploadDropzone } from '@/components';
 import { fetchMe, logout } from '@/lib/api';
 
 export default function DocumentsPage() {
@@ -48,13 +49,17 @@ export default function DocumentsPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-6 py-10">
-        <div className="rounded-xl border border-slate-200 bg-white p-8 shadow-xs">
-          <h1 className="text-xl font-semibold text-slate-900">Your document library</h1>
-          <p className="mt-2 text-sm text-slate-600">
-            Authentication is active. Document upload and ingestion will be added in Phase 2.
+      <main className="mx-auto max-w-5xl space-y-8 px-6 py-8">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Documents</h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Upload PDF, TXT, or Markdown files. Tables and scanned pages are extracted
+            automatically.
           </p>
         </div>
+
+        <UploadDropzone />
+        <DocumentList />
       </main>
     </div>
   );

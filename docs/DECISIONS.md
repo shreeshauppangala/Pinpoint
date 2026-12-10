@@ -13,3 +13,9 @@ Running log of trade-offs and deviations made during implementation.
 - **Choice:** Validate `Origin` (and `Referer` fallback) against `WEB_ORIGIN` on every non-GET/HEAD/OPTIONS request; in `production`, reject cookie-bearing mutations that omit both `Origin` and `Referer`.
 - **Alternative:** Unconditionally reject every non-GET request lacking an `Origin` header in all environments.
 - **Why:** Browsers always send `Origin` on cross-origin and same-origin mutations; allowing omitted `Origin` in non-production when no mismatched header is sent keeps CLI/Supertest harnesses clean while still rejecting forged or missing origins in production.
+
+## 2026-12-10: Store extracted page text on `documents.pages`
+
+- **Choice:** Store extracted per-page text (`pages: [{ page, text }]`) on the `documents` collection (excluded from `list`/`findById` projections and returned only by `GET /api/documents/:id/pages/:n`).
+- **Alternative:** Create a separate `document_pages` collection or reconstruct page text from overlapping `chunks`.
+- **Why:** Reconstructing from chunks introduces overlap artifacts and loses skipped content; keeping `pages` on `documents` avoids a separate collection to cascade-delete and fits comfortably under MongoDB's 16 MB BSON limit given the 200-page cap.

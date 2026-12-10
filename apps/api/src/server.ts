@@ -10,7 +10,7 @@ async function main(): Promise<void> {
 
   await mkdir(config.STORAGE_DIR, { recursive: true });
   const conn = await connectToDatabase(config);
-  const app = createApp({ db: conn.db, logger, config });
+  const app = createApp({ db: conn.db, client: conn.client, logger, config });
 
   const server = app.listen(config.PORT, () => {
     logger.info({ port: config.PORT }, 'API server listening');

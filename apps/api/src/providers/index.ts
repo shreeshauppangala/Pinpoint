@@ -1,2 +1,3 @@
-// Placeholder for LLM, embeddings, and storage providers (Phase 2+)
-export {};
+export { OpenAIEmbeddingProvider, type EmbeddingProvider } from './embeddings.js';
+export { AnthropicLlmProvider, type VisionProvider } from './llm.js';
+export { LocalStorageAdapter, type StorageAdapter } from './storage.js';

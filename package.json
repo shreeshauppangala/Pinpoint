@@ -1,0 +1,30 @@
+{
+  "name": "askmydocs",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "prepare": "git config core.hooksPath .githooks || true",
+    "dev": "npm run build -w @askmydocs/shared && concurrently -n api,worker,web -c cyan,magenta,green \"npm run dev -w @askmydocs/api\" \"npm run dev:worker -w @askmydocs/api\" \"npm run dev -w @askmydocs/web\"",
+    "build": "npm run build -w @askmydocs/shared && npm run build -w @askmydocs/api && npm run build -w @askmydocs/web",
+    "test": "npm test -w @askmydocs/shared && npm test -w @askmydocs/api",
+    "lint": "eslint . && npm run lint -w @askmydocs/web",
+    "typecheck": "npm run typecheck -w @askmydocs/shared && npm run typecheck -w @askmydocs/api && npm run typecheck -w @askmydocs/web",
+    "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,md,yml,yaml}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,json,md,yml,yaml}\"",
+    "db:migrate": "npm run db:migrate -w @askmydocs/api"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.21.0",
+    "concurrently": "^9.1.2",
+    "eslint": "^9.21.0",
+    "eslint-config-prettier": "^10.0.1",
+    "globals": "^16.0.0",
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.26.0"
+  }
+}

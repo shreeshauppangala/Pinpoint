@@ -27,7 +27,7 @@
 
 ## 4. System architecture
 
-```
+```bash
 Browser (Next.js UI)
    | same-origin /api/* (rewrite)
    v
@@ -163,18 +163,18 @@ All routes are under `/api`, JSON unless noted, validated with zod schemas from 
 5. **Relevance gate (ANS-4).** Atlas returns a normalised `vectorSearchScore` (for cosine, from 0 to 1). If the best score is below `MIN_SIMILARITY` (start at 0.62 and tune on your own test documents) and there is no keyword hit, return the not-found message without calling the answer model.
 6. **Generate** with streaming. Sources are sent as delimited blocks:
 
-```
+```xml
 <source id='S1' document='Lease.pdf' pages='3-4'>
 ...chunk text...
 </source>
 ```
 
-7. **Validate (ANS-3).** After the stream finishes, parse the markers, drop any that do not map to retrieved source, and build the `sources` array from the markers actually used. If no valid markers remain, replace the answer with the not-found message and set `grounded = false`.
-8. **Persist** the user message, the assistant message (its sources embedded) in one transaction.
+1. **Validate (ANS-3).** After the stream finishes, parse the markers, drop any that do not map to retrieved source, and build the `sources` array from the markers actually used. If no valid markers remain, replace the answer with the not-found message and set `grounded = false`.
+2. **Persist** the user message, the assistant message (its sources embedded) in one transaction.
 
 **Answer system prompt (store in `apps/api/src/prompts/answer.ts`):**
 
-```
+```md
 You answer questions using ONLY the document excerpts provided inside <source> tags.
 
 Rules:
@@ -194,7 +194,7 @@ If the model output is `NOT_FOUND`, show the standard message: `I could not find
 
 ## 11. Repository, environment and run
 
-```
+```bash
 .
   CLAUDE.md
   README.md
@@ -218,7 +218,7 @@ If the model output is `NOT_FOUND`, show the standard message: `I could not find
 
 **`.env.example`**
 
-```
+```bash
 MONGODB_URI=mongodb://db:27017/askmydocs?directConnection=true
 SESSION_SECRET=change-me
 ANTHROPIC_API_KEY=

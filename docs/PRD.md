@@ -129,7 +129,7 @@ All routes are under `/api`, JSON unless noted, validated with zod schemas from 
 
 **Layout:** left sidebar (navigation, conversation list), centre (documents or chat), right-hand citation drawer that opens on demand. Must work on a laptop and be usable on a phone width.
 
-**Components**
+### Components
 
 - `UploadDropzone`: drag and drop plus file picker, per-file progress, client-side type and size check (the server re-checks). On a 409 it opens a dialog: This looks like a new version of X. Replace it, or upload as a separate document?
 - `DocumentList`: status badge (queued, processing, ready, failed), warning badge with the unreadable-page count, Replace and Delete actions. Delete opens a confirmation that says plainly the file, its text and its related chat answers are permanently removed.
@@ -181,7 +181,7 @@ All routes are under `/api`, JSON unless noted, validated with zod schemas from 
 
 ## 15. Deliverables: README, risks, AI log, demo
 
-**README outline**
+### README outline
 
 1. What it is and how to run it (the single command, required keys, ports, test account steps)
 2. How it works (diagram from section 4, ingestion, retrieval, answering, in plain words)
@@ -192,7 +192,7 @@ All routes are under `/api`, JSON unless noted, validated with zod schemas from 
 7. Biggest risks
 8. How to run the tests
 
-**Risks to state honestly**
+### Risks to state honestly
 
 - A grounded-looking answer can still be wrong: the model may misread a table or merge two clauses. Citations make errors checkable, not impossible.
 - Prompt injection can be reduced but not eliminated; no tools and delimiting limit the damage, not the attempt.

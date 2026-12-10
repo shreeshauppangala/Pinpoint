@@ -1,0 +1,11 @@
+#!/usr/bin/env sh
+set -eu
+
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks protect --staged --verbose --config .gitleaks.toml
+elif command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+  docker run --rm -v "$(pwd):/repo" -w /repo zricethezav/gitleaks:latest protect --staged --verbose --config .gitleaks.toml
+else
+  echo "gitleaks is not installed (and Docker is unavailable). Install gitleaks (e.g. 'brew install gitleaks') to enable secret scanning." >&2
+  exit 1
+fi

@@ -1,0 +1,10 @@
+title = "AskMyDocs gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Allow placeholder env example values"
+paths = [
+  '''^\.env\.example$''',
+]

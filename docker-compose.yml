@@ -1,0 +1,106 @@
+services:
+  db:
+    image: mongodb/mongodb-atlas-local:latest
+    ports:
+      - '27017:27017'
+    volumes:
+      - atlas_data:/data/db
+      - atlas_mongot:/data/mongot
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    ports:
+      - '4000:4000'
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: 4000
+      MONGODB_URI: ${MONGODB_URI:-mongodb://db:27017/askmydocs?directConnection=true}
+      SESSION_SECRET: ${SESSION_SECRET:-dev-session-secret-change-in-prod}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANSWER_MODEL: ${ANSWER_MODEL:-claude-sonnet-5-5}
+      REWRITE_MODEL: ${REWRITE_MODEL:-claude-haiku-5-5}
+      VISION_MODEL: ${VISION_MODEL:-claude-sonnet-5-5}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
+      EMBEDDING_DIMS: ${EMBEDDING_DIMS:-1536}
+      MIN_SIMILARITY: ${MIN_SIMILARITY:-0.62}
+      MAX_FILE_MB: ${MAX_FILE_MB:-25}
+      MAX_PAGES: ${MAX_PAGES:-200}
+      MAX_VISION_PAGES: ${MAX_VISION_PAGES:-40}
+      MAX_DOCS_PER_USER: ${MAX_DOCS_PER_USER:-100}
+      STORAGE_DIR: /data/files
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3000}
+    volumes:
+      - files_data:/data/files
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4000/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  worker:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      MONGODB_URI: ${MONGODB_URI:-mongodb://db:27017/askmydocs?directConnection=true}
+      SESSION_SECRET: ${SESSION_SECRET:-dev-session-secret-change-in-prod}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANSWER_MODEL: ${ANSWER_MODEL:-claude-sonnet-5-5}
+      REWRITE_MODEL: ${REWRITE_MODEL:-claude-haiku-5-5}
+      VISION_MODEL: ${VISION_MODEL:-claude-sonnet-5-5}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
+      EMBEDDING_DIMS: ${EMBEDDING_DIMS:-1536}
+      MIN_SIMILARITY: ${MIN_SIMILARITY:-0.62}
+      MAX_FILE_MB: ${MAX_FILE_MB:-25}
+      MAX_PAGES: ${MAX_PAGES:-200}
+      MAX_VISION_PAGES: ${MAX_VISION_PAGES:-40}
+      MAX_DOCS_PER_USER: ${MAX_DOCS_PER_USER:-100}
+      STORAGE_DIR: /data/files
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3000}
+    volumes:
+      - files_data:/data/files
+    command: ['npm', 'run', 'start:worker', '-w', '@askmydocs/api']
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    ports:
+      - '3000:3000'
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      API_INTERNAL_URL: http://api:4000
+
+volumes:
+  atlas_data:
+  atlas_mongot:
+  files_data:

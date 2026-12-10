@@ -1,12 +1,13 @@
-import type { ClientSession, Db } from 'mongodb';
+import type { ClientSession } from 'mongodb';
 import type { DocumentStatus, DocumentWarning } from '@askmydocs/shared';
-import { getCollections, type DocumentDoc, type DocumentPageText } from '../db/collections.js';
+import type { DocumentDoc, DocumentPageText } from '../db/collections.js';
+import type { ScopedDbContext } from '../db/scopedDb.js';
 
 export class DocumentRepository {
-  private readonly db: Db;
+  private readonly scoped: ScopedDbContext;
 
-  constructor(db: Db) {
-    this.db = db;
+  constructor(scoped: ScopedDbContext) {
+    this.scoped = scoped;
   }
 
   async findById(
@@ -14,7 +15,7 @@ export class DocumentRepository {
     documentId: string,
     session?: ClientSession,
   ): Promise<DocumentDoc | null> {
-    const { documents } = getCollections(this.db);
+    const documents = this.scoped.forUser(userId).collection('documents');
     return documents.findOne({ _id: documentId, userId }, { session, projection: { pages: 0 } });
   }
 
@@ -22,19 +23,19 @@ export class DocumentRepository {
     if (documentIds.length === 0) {
       return [];
     }
-    const { documents } = getCollections(this.db);
+    const documents = this.scoped.forUser(userId).collection('documents');
     return documents
       .find({ _id: { $in: documentIds }, userId }, { projection: { pages: 0 } })
       .toArray();
   }
 
   async findByContentHash(userId: string, contentHash: string): Promise<DocumentDoc | null> {
-    const { documents } = getCollections(this.db);
+    const documents = this.scoped.forUser(userId).collection('documents');
     return documents.findOne({ userId, contentHash }, { projection: { pages: 0 } });
   }
 
   async findByFilename(userId: string, filename: string): Promise<DocumentDoc | null> {
-    const { documents } = getCollections(this.db);
+    const documents = this.scoped.forUser(userId).collection('documents');
     return documents.findOne(
       { userId, filename },
       { sort: { createdAt: -1 }, projection: { pages: 0 } },
@@ -42,12 +43,12 @@ export class DocumentRepository {
   }
 
   async countByUser(userId: string): Promise<number> {
-    const { documents } = getCollections(this.db);
+    const documents = this.scoped.forUser(userId).collection('documents');
     return documents.countDocuments({ userId });
   }
 
   async listByUser(userId: string): Promise<DocumentDoc[]> {
-    const { documents } = getCollections(this.db);
+    const documents = this.scoped.forUser(userId).collection('documents');
     return documents
       .find({ userId }, { projection: { pages: 0 } })
       .sort({ createdAt: -1 })
@@ -55,7 +56,7 @@ export class DocumentRepository {
   }
 
   async create(userId: string, doc: Omit<DocumentDoc, 'userId'>): Promise<DocumentDoc> {
-    const { documents } = getCollections(this.db);
+    const documents = this.scoped.forUser(userId).collection('documents');
     const fullDoc: DocumentDoc = { ...doc, userId };
     await documents.insertOne(fullDoc);
     return fullDoc;
@@ -74,7 +75,7 @@ export class DocumentRepository {
     },
     session?: ClientSession,
   ): Promise<void> {
-    const { documents } = getCollections(this.db);
+    const documents = this.scoped.forUser(userId).collection('documents');
     const setFields: Record<string, unknown> = {
       status: update.status,
       updatedAt: new Date(),
@@ -112,7 +113,7 @@ export class DocumentRepository {
     documentId: string,
     pageNumber: number,
   ): Promise<string | null> {
-    const { documents } = getCollections(this.db);
+    const documents = this.scoped.forUser(userId).collection('documents');
     const doc = await documents.findOne({ _id: documentId, userId }, { projection: { pages: 1 } });
     if (!doc || !doc.pages) {
       return null;
@@ -122,7 +123,7 @@ export class DocumentRepository {
   }
 
   async deleteById(userId: string, documentId: string, session?: ClientSession): Promise<boolean> {
-    const { documents } = getCollections(this.db);
+    const documents = this.scoped.forUser(userId).collection('documents');
     const res = await documents.deleteOne({ _id: documentId, userId }, { session });
     return res.deletedCount > 0;
   }

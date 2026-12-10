@@ -9,6 +9,8 @@ import { createApp } from '../app.js';
 import { loadConfig } from '../config.js';
 import { getCollections } from '../db/collections.js';
 import { runMigrations } from '../db/migrate.js';
+import { ScopedDbContext } from '../db/scopedDb.js';
+import { SystemQueries } from '../db/systemQueries.js';
 import { createLogger } from '../logger.js';
 import type { EmbeddingProvider } from '../providers/embeddings.js';
 import type { ChatLlmProvider, ChatTurn } from '../providers/llm.js';
@@ -111,11 +113,13 @@ describe('Versions and hard deletion integration tests', () => {
   });
 
   function createWorker() {
-    const documents = new DocumentRepository(db);
-    const chunks = new ChunkRepository(db);
-    const jobs = new JobRepository(db);
-    const messages = new MessageRepository(db);
-    const conversations = new ConversationRepository(db);
+    const scoped = new ScopedDbContext(db);
+    const system = new SystemQueries(db);
+    const documents = new DocumentRepository(scoped);
+    const chunks = new ChunkRepository(scoped);
+    const jobs = new JobRepository(scoped);
+    const messages = new MessageRepository(scoped);
+    const conversations = new ConversationRepository(scoped);
     const ingestion = new IngestionService({
       documents,
       chunks,
@@ -133,11 +137,11 @@ describe('Versions and hard deletion integration tests', () => {
         indexPollIntervalMs: 300,
       },
     });
-    return new IngestionWorker({ jobs, documents, ingestion, logger });
+    return new IngestionWorker({ jobs, system, documents, ingestion, logger });
   }
 
   async function waitUntilVectorSearchFindsDoc(userId: string, docId: string) {
-    const chunkRepo = new ChunkRepository(db);
+    const chunkRepo = new ChunkRepository(new ScopedDbContext(db));
     const deadline = Date.now() + 15_000;
     while (Date.now() < deadline) {
       const hits = await chunkRepo.vectorSearch(userId, {
@@ -206,9 +210,10 @@ describe('Versions and hard deletion integration tests', () => {
       .set('Cookie', cookie)
       .send({ question: 'How many paid days off?' });
 
+    const scoped = new ScopedDbContext(db);
     const retrieval = new RetrievalService({
-      chunks: new ChunkRepository(db),
-      documents: new DocumentRepository(db),
+      chunks: new ChunkRepository(scoped),
+      documents: new DocumentRepository(scoped),
       embeddings,
       llm: mockLlm,
       logger,
@@ -327,9 +332,10 @@ describe('Versions and hard deletion integration tests', () => {
     expect(delRes.status).toBe(200);
 
     // Search issued immediately after delete must never surface the deleted chunks
+    const scoped = new ScopedDbContext(db);
     const retrieval = new RetrievalService({
-      chunks: new ChunkRepository(db),
-      documents: new DocumentRepository(db),
+      chunks: new ChunkRepository(scoped),
+      documents: new DocumentRepository(scoped),
       embeddings,
       llm: mockLlm,
       logger,

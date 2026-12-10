@@ -10,6 +10,8 @@ import { createApp } from '../app.js';
 import { loadConfig } from '../config.js';
 import { getCollections } from '../db/collections.js';
 import { runMigrations } from '../db/migrate.js';
+import { ScopedDbContext } from '../db/scopedDb.js';
+import { SystemQueries } from '../db/systemQueries.js';
 import { createLogger } from '../logger.js';
 import {
   ANSWER_SYSTEM_PROMPT,
@@ -226,17 +228,20 @@ describe('Retrieval & streaming chat integration tests', () => {
       .attach('file', path.join(FIXTURES_DIR, fixtureFile));
     expect(up.status).toBe(202);
 
-    const chunkRepo = new ChunkRepository(db);
-    const jobs = new JobRepository(db);
+    const scoped = new ScopedDbContext(db);
+    const system = new SystemQueries(db);
+    const chunkRepo = new ChunkRepository(scoped);
+    const jobs = new JobRepository(scoped);
     const worker = new IngestionWorker({
       jobs,
-      documents: new DocumentRepository(db),
+      system,
+      documents: new DocumentRepository(scoped),
       ingestion: new IngestionService({
-        documents: new DocumentRepository(db),
+        documents: new DocumentRepository(scoped),
         chunks: chunkRepo,
         jobs,
-        messages: new MessageRepository(db),
-        conversations: new ConversationRepository(db),
+        messages: new MessageRepository(scoped),
+        conversations: new ConversationRepository(scoped),
         storage,
         embeddings,
         vision: null,

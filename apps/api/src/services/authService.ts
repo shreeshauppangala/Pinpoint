@@ -3,6 +3,7 @@ import { hash as argon2Hash, verify as argon2Verify } from '@node-rs/argon2';
 import { MongoServerError, type MongoClient } from 'mongodb';
 import type { UserPublic } from '@askmydocs/shared';
 import type { UserDoc } from '../db/collections.js';
+import type { SystemQueries } from '../db/systemQueries.js';
 import { ConflictError, UnauthorizedError } from '../errors.js';
 import { ChunkRepository } from '../repositories/chunkRepository.js';
 import { ConversationRepository } from '../repositories/conversationRepository.js';
@@ -54,12 +55,19 @@ export interface AccountCleanupDeps {
 export class AuthService {
   private readonly users: UserRepository;
   private readonly sessions: SessionRepository;
+  private readonly system: SystemQueries;
   private readonly cleanup?: AccountCleanupDeps;
   private dummyHashPromise: Promise<string> | null = null;
 
-  constructor(users: UserRepository, sessions: SessionRepository, cleanup?: AccountCleanupDeps) {
+  constructor(
+    users: UserRepository,
+    sessions: SessionRepository,
+    system: SystemQueries,
+    cleanup?: AccountCleanupDeps,
+  ) {
     this.users = users;
     this.sessions = sessions;
+    this.system = system;
     this.cleanup = cleanup;
   }
 
@@ -93,7 +101,7 @@ export class AuthService {
 
   async signup(email: string, password: string): Promise<AuthSessionResult> {
     const normalizedEmail = email.trim().toLowerCase();
-    const existing = await this.users.findByEmailForAuth(normalizedEmail);
+    const existing = await this.system.findUserByEmailForAuth(normalizedEmail);
     if (existing) {
       throw new ConflictError('An account with this email already exists');
     }
@@ -122,7 +130,7 @@ export class AuthService {
 
   async login(email: string, password: string): Promise<AuthSessionResult> {
     const normalizedEmail = email.trim().toLowerCase();
-    const user = await this.users.findByEmailForAuth(normalizedEmail);
+    const user = await this.system.findUserByEmailForAuth(normalizedEmail);
 
     if (!user) {
       const dummyHash = await this.getDummyHash();
@@ -144,7 +152,7 @@ export class AuthService {
     }
 
     const tokenHash = hashSessionToken(rawToken);
-    const session = await this.sessions.findActiveByTokenHash(tokenHash, new Date());
+    const session = await this.system.findActiveSessionByTokenHash(tokenHash, new Date());
     if (!session) {
       return null;
     }

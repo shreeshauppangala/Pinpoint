@@ -1,5 +1,6 @@
-import type { ClientSession, Db } from 'mongodb';
-import { getCollections, type ChunkDoc } from '../db/collections.js';
+import type { ClientSession } from 'mongodb';
+import type { ChunkDoc } from '../db/collections.js';
+import type { ScopedDbContext } from '../db/scopedDb.js';
 
 export interface SearchHit {
   id: string;
@@ -54,10 +55,10 @@ export function extractKeywordQuery(rawQuery: string): string {
 }
 
 export class ChunkRepository {
-  private readonly db: Db;
+  private readonly scoped: ScopedDbContext;
 
-  constructor(db: Db) {
-    this.db = db;
+  constructor(scoped: ScopedDbContext) {
+    this.scoped = scoped;
   }
 
   async insertMany(
@@ -68,7 +69,7 @@ export class ChunkRepository {
     if (chunks.length === 0) {
       return;
     }
-    const { chunks: chunksCol } = getCollections(this.db);
+    const chunksCol = this.scoped.forUser(userId).collection('chunks');
     const docs: ChunkDoc[] = chunks.map((chunk) => ({ ...chunk, userId }));
     await chunksCol.insertMany(docs, { session });
   }
@@ -78,7 +79,7 @@ export class ChunkRepository {
     documentId: string,
     session?: ClientSession,
   ): Promise<void> {
-    const { chunks } = getCollections(this.db);
+    const chunks = this.scoped.forUser(userId).collection('chunks');
     await chunks.updateMany({ userId, documentId }, { $set: { active: true } }, { session });
   }
 
@@ -87,24 +88,24 @@ export class ChunkRepository {
     documentId: string,
     session?: ClientSession,
   ): Promise<number> {
-    const { chunks } = getCollections(this.db);
+    const chunks = this.scoped.forUser(userId).collection('chunks');
     const res = await chunks.deleteMany({ userId, documentId }, { session });
     return res.deletedCount;
   }
 
   async deleteAllForUser(userId: string, session?: ClientSession): Promise<number> {
-    const { chunks } = getCollections(this.db);
+    const chunks = this.scoped.forUser(userId).collection('chunks');
     const res = await chunks.deleteMany({ userId }, { session });
     return res.deletedCount;
   }
 
   async listByDocument(userId: string, documentId: string): Promise<ChunkDoc[]> {
-    const { chunks } = getCollections(this.db);
+    const chunks = this.scoped.forUser(userId).collection('chunks');
     return chunks.find({ userId, documentId }).sort({ ordinal: 1 }).toArray();
   }
 
   async countByDocument(userId: string, documentId: string): Promise<number> {
-    const { chunks } = getCollections(this.db);
+    const chunks = this.scoped.forUser(userId).collection('chunks');
     return chunks.countDocuments({ userId, documentId });
   }
 
@@ -113,7 +114,7 @@ export class ChunkRepository {
     documentId: string,
     queryVector: number[],
   ): Promise<boolean> {
-    const { chunks } = getCollections(this.db);
+    const chunks = this.scoped.forUser(userId).collection('chunks');
     const results = await chunks
       .aggregate<{ _id: string }>([
         {
@@ -145,7 +146,7 @@ export class ChunkRepository {
       numCandidates?: number;
     },
   ): Promise<SearchHit[]> {
-    const { chunks } = getCollections(this.db);
+    const chunks = this.scoped.forUser(userId).collection('chunks');
     const filter: Record<string, unknown> = {
       userId,
       active: true,
@@ -191,7 +192,7 @@ export class ChunkRepository {
       return [];
     }
 
-    const { chunks } = getCollections(this.db);
+    const chunks = this.scoped.forUser(userId).collection('chunks');
     const filterClauses: Record<string, unknown>[] = [
       { equals: { path: 'userId', value: userId } },
       { equals: { path: 'active', value: true } },
@@ -235,7 +236,7 @@ export class ChunkRepository {
     if (chunkIds.length === 0) {
       return [];
     }
-    const { chunks } = getCollections(this.db);
+    const chunks = this.scoped.forUser(userId).collection('chunks');
     return chunks.find({ _id: { $in: chunkIds }, userId, active: true }).toArray();
   }
 
@@ -246,7 +247,7 @@ export class ChunkRepository {
     if (targets.length === 0) {
       return [];
     }
-    const { chunks } = getCollections(this.db);
+    const chunks = this.scoped.forUser(userId).collection('chunks');
     return chunks
       .find({
         userId,

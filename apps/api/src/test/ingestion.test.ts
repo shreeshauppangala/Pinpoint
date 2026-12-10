@@ -9,6 +9,8 @@ import { createApp } from '../app.js';
 import { loadConfig } from '../config.js';
 import { getCollections } from '../db/collections.js';
 import { runMigrations } from '../db/migrate.js';
+import { ScopedDbContext } from '../db/scopedDb.js';
+import { SystemQueries } from '../db/systemQueries.js';
 import { createLogger } from '../logger.js';
 import type { EmbeddingProvider } from '../providers/embeddings.js';
 import type { VisionProvider } from '../providers/llm.js';
@@ -121,11 +123,13 @@ describe('Upload & ingestion integration tests', () => {
   }
 
   function createWorker(vision: VisionProvider | null, skipIndexProbe = false) {
-    const documents = new DocumentRepository(db);
-    const chunks = new ChunkRepository(db);
-    const jobs = new JobRepository(db);
-    const messages = new MessageRepository(db);
-    const conversations = new ConversationRepository(db);
+    const scoped = new ScopedDbContext(db);
+    const system = new SystemQueries(db);
+    const documents = new DocumentRepository(scoped);
+    const chunks = new ChunkRepository(scoped);
+    const jobs = new JobRepository(scoped);
+    const messages = new MessageRepository(scoped);
+    const conversations = new ConversationRepository(scoped);
     const embeddings = new MockEmbeddingProvider();
     const ingestion = new IngestionService({
       documents,
@@ -145,7 +149,7 @@ describe('Upload & ingestion integration tests', () => {
         indexPollIntervalMs: 300,
       },
     });
-    return new IngestionWorker({ jobs, documents, ingestion, logger });
+    return new IngestionWorker({ jobs, system, documents, ingestion, logger });
   }
 
   it('rejects renamed non-PDF magic bytes, disallowed extensions, and oversized files', async () => {
@@ -232,7 +236,7 @@ describe('Upload & ingestion integration tests', () => {
     expect(page2.status).toBe(200);
     expect(page2.body.text).toContain('60 days prior written notice');
 
-    const chunkRepo = new ChunkRepository(db);
+    const chunkRepo = new ChunkRepository(new ScopedDbContext(db));
     const chunks = await chunkRepo.listByDocument(userId, docId);
     expect(chunks.length).toBeGreaterThanOrEqual(1);
     expect(chunks[0]?.pageStart).toBe(1);
@@ -275,7 +279,7 @@ describe('Upload & ingestion integration tests', () => {
     const detail = await request(app).get(`/api/documents/${docId}`).set('Cookie', cookie);
     expect(detail.body.document.status).toBe('ready');
 
-    const chunkRepo = new ChunkRepository(db);
+    const chunkRepo = new ChunkRepository(new ScopedDbContext(db));
     const chunks = await chunkRepo.listByDocument(userId, docId);
     const tableChunk = chunks.find((c) => c.kind === 'table');
     expect(tableChunk).toBeDefined();
@@ -389,7 +393,7 @@ describe('Upload & ingestion integration tests', () => {
       .set('Cookie', cookie);
     expect(mdRes.body.document.status).toBe('ready');
 
-    const chunkRepo = new ChunkRepository(db);
+    const chunkRepo = new ChunkRepository(new ScopedDbContext(db));
     const chunks = await chunkRepo.listByDocument(userId, upPdf.body.document.id);
     expect(chunks.some((c) => c.content.includes('AES-256'))).toBe(true);
   });

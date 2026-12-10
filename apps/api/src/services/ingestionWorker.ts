@@ -1,4 +1,5 @@
 import type { Logger } from 'pino';
+import type { SystemQueries } from '../db/systemQueries.js';
 import { DocumentRepository } from '../repositories/documentRepository.js';
 import { JobRepository } from '../repositories/jobRepository.js';
 import { IngestionService, NonRetryableIngestionError } from './ingestionService.js';
@@ -8,6 +9,7 @@ const DEFAULT_MAX_ATTEMPTS = 3;
 
 export class IngestionWorker {
   private readonly jobs: JobRepository;
+  private readonly system: SystemQueries;
   private readonly documents: DocumentRepository;
   private readonly ingestion: IngestionService;
   private readonly logger: Logger;
@@ -16,6 +18,7 @@ export class IngestionWorker {
 
   constructor(deps: {
     jobs: JobRepository;
+    system: SystemQueries;
     documents: DocumentRepository;
     ingestion: IngestionService;
     logger: Logger;
@@ -23,6 +26,7 @@ export class IngestionWorker {
     maxAttempts?: number;
   }) {
     this.jobs = deps.jobs;
+    this.system = deps.system;
     this.documents = deps.documents;
     this.ingestion = deps.ingestion;
     this.logger = deps.logger;
@@ -31,7 +35,7 @@ export class IngestionWorker {
   }
 
   async sweepExpiredLeases(): Promise<void> {
-    const { requeuedCount, failedJobs } = await this.jobs.sweepExpiredLeases(
+    const { requeuedCount, failedJobs } = await this.system.sweepExpiredLeases(
       new Date(),
       this.maxAttempts,
     );
@@ -47,7 +51,7 @@ export class IngestionWorker {
   }
 
   async runOnce(): Promise<boolean> {
-    const job = await this.jobs.claimNextJob(this.leaseMs, this.maxAttempts);
+    const job = await this.system.claimNextJob(this.leaseMs, this.maxAttempts);
     if (!job) {
       return false;
     }

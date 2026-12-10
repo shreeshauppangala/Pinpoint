@@ -1,15 +1,16 @@
-import type { ClientSession, Db } from 'mongodb';
-import { getCollections, type MessageDoc } from '../db/collections.js';
+import type { ClientSession } from 'mongodb';
+import type { MessageDoc } from '../db/collections.js';
+import type { ScopedDbContext } from '../db/scopedDb.js';
 
 export class MessageRepository {
-  private readonly db: Db;
+  private readonly scoped: ScopedDbContext;
 
-  constructor(db: Db) {
-    this.db = db;
+  constructor(scoped: ScopedDbContext) {
+    this.scoped = scoped;
   }
 
   async listByConversation(userId: string, conversationId: string): Promise<MessageDoc[]> {
-    const { messages } = getCollections(this.db);
+    const messages = this.scoped.forUser(userId).collection('messages');
     return messages.find({ userId, conversationId }).sort({ createdAt: 1 }).toArray();
   }
 
@@ -21,7 +22,7 @@ export class MessageRepository {
     if (docs.length === 0) {
       return;
     }
-    const { messages } = getCollections(this.db);
+    const messages = this.scoped.forUser(userId).collection('messages');
     const fullDocs: MessageDoc[] = docs.map((msg) => ({ ...msg, userId }));
     await messages.insertMany(fullDocs, { session });
   }
@@ -31,7 +32,7 @@ export class MessageRepository {
     conversationId: string,
     session?: ClientSession,
   ): Promise<number> {
-    const { messages } = getCollections(this.db);
+    const messages = this.scoped.forUser(userId).collection('messages');
     const res = await messages.deleteMany({ userId, conversationId }, { session });
     return res.deletedCount;
   }
@@ -41,7 +42,7 @@ export class MessageRepository {
     documentId: string,
     session?: ClientSession,
   ): Promise<number> {
-    const { messages } = getCollections(this.db);
+    const messages = this.scoped.forUser(userId).collection('messages');
     const res = await messages.deleteMany(
       { userId, 'sources.documentId': documentId },
       { session },
@@ -50,7 +51,7 @@ export class MessageRepository {
   }
 
   async deleteAllForUser(userId: string, session?: ClientSession): Promise<number> {
-    const { messages } = getCollections(this.db);
+    const messages = this.scoped.forUser(userId).collection('messages');
     const res = await messages.deleteMany({ userId }, { session });
     return res.deletedCount;
   }

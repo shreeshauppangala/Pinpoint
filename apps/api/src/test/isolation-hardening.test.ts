@@ -10,6 +10,8 @@ import { createApp } from '../app.js';
 import { loadConfig } from '../config.js';
 import { getCollections } from '../db/collections.js';
 import { runMigrations } from '../db/migrate.js';
+import { ScopedDbContext } from '../db/scopedDb.js';
+import { SystemQueries } from '../db/systemQueries.js';
 import { createLogger } from '../logger.js';
 import type { EmbeddingProvider } from '../providers/embeddings.js';
 import type { ChatLlmProvider, ChatTurn } from '../providers/llm.js';
@@ -196,15 +198,18 @@ describe('Isolation & hardening tests (Phase 5)', () => {
     expect(upA.status).toBe(202);
     const docAId = upA.body.document.id as string;
 
+    const scoped = new ScopedDbContext(db);
+    const system = new SystemQueries(db);
     const worker = new IngestionWorker({
-      jobs: new JobRepository(db),
-      documents: new DocumentRepository(db),
+      jobs: new JobRepository(scoped),
+      system,
+      documents: new DocumentRepository(scoped),
       ingestion: new IngestionService({
-        documents: new DocumentRepository(db),
-        chunks: new ChunkRepository(db),
-        jobs: new JobRepository(db),
-        messages: new MessageRepository(db),
-        conversations: new ConversationRepository(db),
+        documents: new DocumentRepository(scoped),
+        chunks: new ChunkRepository(scoped),
+        jobs: new JobRepository(scoped),
+        messages: new MessageRepository(scoped),
+        conversations: new ConversationRepository(scoped),
         storage,
         embeddings,
         vision: null,
@@ -217,7 +222,7 @@ describe('Isolation & hardening tests (Phase 5)', () => {
     });
     await worker.runOnce();
 
-    const chunkRepo = new ChunkRepository(db);
+    const chunkRepo = new ChunkRepository(scoped);
     const deadline = Date.now() + 15_000;
     while (Date.now() < deadline) {
       const hits = await chunkRepo.vectorSearch(userAId, {
@@ -294,7 +299,7 @@ describe('Isolation & hardening tests (Phase 5)', () => {
     // Probe RetrievalService directly as User B (unscoped and scoped to User A's docId)
     const retrieval = new RetrievalService({
       chunks: chunkRepo,
-      documents: new DocumentRepository(db),
+      documents: new DocumentRepository(scoped),
       embeddings,
       llm: mockLlm,
       logger,
@@ -378,15 +383,18 @@ describe('Isolation & hardening tests (Phase 5)', () => {
       .attach('file', overPagePdf, 'three-pages.pdf');
     expect(uB.status).toBe(202);
 
+    const scoped = new ScopedDbContext(db);
+    const system = new SystemQueries(db);
     const worker = new IngestionWorker({
-      jobs: new JobRepository(db),
-      documents: new DocumentRepository(db),
+      jobs: new JobRepository(scoped),
+      system,
+      documents: new DocumentRepository(scoped),
       ingestion: new IngestionService({
-        documents: new DocumentRepository(db),
-        chunks: new ChunkRepository(db),
-        jobs: new JobRepository(db),
-        messages: new MessageRepository(db),
-        conversations: new ConversationRepository(db),
+        documents: new DocumentRepository(scoped),
+        chunks: new ChunkRepository(scoped),
+        jobs: new JobRepository(scoped),
+        messages: new MessageRepository(scoped),
+        conversations: new ConversationRepository(scoped),
         storage,
         embeddings,
         vision: null,

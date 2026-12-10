@@ -1,6 +1,8 @@
 import { mkdir } from 'node:fs/promises';
 import { loadConfig } from './config.js';
 import { connectToDatabase } from './db/client.js';
+import { ScopedDbContext } from './db/scopedDb.js';
+import { SystemQueries } from './db/systemQueries.js';
 import { createLogger } from './logger.js';
 import {
   AnthropicLlmProvider,
@@ -27,11 +29,13 @@ async function main(): Promise<void> {
   await mkdir(config.STORAGE_DIR, { recursive: true });
   const conn = await connectToDatabase(config);
 
-  const documents = new DocumentRepository(conn.db);
-  const chunks = new ChunkRepository(conn.db);
-  const jobs = new JobRepository(conn.db);
-  const messages = new MessageRepository(conn.db);
-  const conversations = new ConversationRepository(conn.db);
+  const scoped = new ScopedDbContext(conn.db);
+  const system = new SystemQueries(conn.db);
+  const documents = new DocumentRepository(scoped);
+  const chunks = new ChunkRepository(scoped);
+  const jobs = new JobRepository(scoped);
+  const messages = new MessageRepository(scoped);
+  const conversations = new ConversationRepository(scoped);
   const storage = new LocalStorageAdapter(config.STORAGE_DIR);
   const embeddings = new OpenAIEmbeddingProvider({
     apiKey: config.OPENAI_API_KEY,
@@ -61,6 +65,7 @@ async function main(): Promise<void> {
 
   const worker = new IngestionWorker({
     jobs,
+    system,
     documents,
     ingestion,
     logger,

@@ -5,6 +5,8 @@ import type { Db, MongoClient } from 'mongodb';
 import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
 import type { AppConfig } from './config.js';
+import { ScopedDbContext } from './db/scopedDb.js';
+import { SystemQueries } from './db/systemQueries.js';
 import { AppError } from './errors.js';
 import { createOriginCheck } from './middleware/originCheck.js';
 import {
@@ -86,13 +88,15 @@ export function createApp({
 
   app.use('/api', createOriginCheck(config.WEB_ORIGIN, config.NODE_ENV));
 
-  const userRepo = new UserRepository(db);
-  const sessionRepo = new SessionRepository(db);
-  const documentRepo = new DocumentRepository(db);
-  const chunkRepo = new ChunkRepository(db);
-  const jobRepo = new JobRepository(db);
-  const conversationRepo = new ConversationRepository(db);
-  const messageRepo = new MessageRepository(db);
+  const scoped = new ScopedDbContext(db);
+  const systemQueries = new SystemQueries(db);
+  const userRepo = new UserRepository(scoped);
+  const sessionRepo = new SessionRepository(scoped);
+  const documentRepo = new DocumentRepository(scoped);
+  const chunkRepo = new ChunkRepository(scoped);
+  const jobRepo = new JobRepository(scoped);
+  const conversationRepo = new ConversationRepository(scoped);
+  const messageRepo = new MessageRepository(scoped);
 
   const storageAdapter = storage ?? new LocalStorageAdapter(config.STORAGE_DIR);
   const embeddingProvider =
@@ -121,7 +125,7 @@ export function createApp({
     client: client as MongoClient,
     config,
   });
-  const authService = new AuthService(userRepo, sessionRepo, {
+  const authService = new AuthService(userRepo, sessionRepo, systemQueries, {
     documents: documentRepo,
     chunks: chunkRepo,
     jobs: jobRepo,

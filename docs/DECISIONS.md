@@ -28,6 +28,6 @@ Running log of trade-offs and deviations made during implementation.
 
 ## 2026-12-10: Migrate LLM, vision, and embeddings to Google Gemini (`@google/genai`)
 
-- **Choice:** Replace `@anthropic-ai/sdk` and `openai` with `@google/genai` (`GeminiLlmProvider` and `GeminiEmbeddingProvider`), defaulting to `gemini-3.8-flash` (answer & PDF vision), `gemini-3.5-flash-lite` (query rewrite), and `gemini-embedding-001` with `outputDimensionality: 1536` and L2 normalization.
+- **Choice:** Replace `@anthropic-ai/sdk` and `openai` with `@google/genai` (`GeminiLlmProvider` and `GeminiEmbeddingProvider`), defaulting to `gemini-3.5-flash` (answer & PDF vision, with `thinkingBudget: 0`), `gemini-3.5-flash-lite` (query rewrite & transient fallback), and `gemini-embedding-001` with `outputDimensionality: 1536` and L2 normalization.
 - **Alternative:** Keep separate OpenAI + Anthropic paid APIs or switch vector index dimensions to `768`/`3072`.
 - **Why:** Allows running the entire stack on Google AI Studio's free tier with a single `GEMINI_API_KEY`, while keeping `EMBEDDING_DIMS=1536` compatible with the existing MongoDB Atlas Vector Search `chunks_vec` index definition.

@@ -16,7 +16,7 @@ Pin Point is a single-tenant-isolated RAG web application built as an npm worksp
    cp .env.example .env
    ```
 
-   Set `GEMINI_API_KEY` (Google AI Studio free tier supports `gemini-3.8-flash`, `gemini-3.5-flash-lite`, and `gemini-embedding-001`) and a strong `SESSION_SECRET` (required to be >= 32 non-default characters when `NODE_ENV=production`).
+   Set `GEMINI_API_KEY` (Google AI Studio free tier supports `gemini-3.5-flash`, `gemini-3.5-flash-lite`, and `gemini-embedding-001`) and a strong `SESSION_SECRET` (required to be >= 32 non-default characters when `NODE_ENV=production`).
 
 2. Start all services (`db`, `api`, `worker`, `web`):
 

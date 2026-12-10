@@ -5,9 +5,9 @@ describe('loadConfig', () => {
   it('loads valid defaults in development/test', () => {
     const config = loadConfig({ NODE_ENV: 'test' });
     expect(config.PORT).toBe(4000);
-    expect(config.ANSWER_MODEL).toBe('gemini-3.8-flash');
+    expect(config.ANSWER_MODEL).toBe('gemini-3.5-flash');
     expect(config.REWRITE_MODEL).toBe('gemini-3.5-flash-lite');
-    expect(config.VISION_MODEL).toBe('gemini-3.8-flash');
+    expect(config.VISION_MODEL).toBe('gemini-3.5-flash');
     expect(config.EMBEDDING_MODEL).toBe('gemini-embedding-001');
     expect(config.EMBEDDING_DIMS).toBe(1536);
     expect(config.MIN_SIMILARITY).toBe(0.62);

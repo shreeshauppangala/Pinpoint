@@ -102,6 +102,12 @@ export function createConversationsRouter({
       }
     };
 
+    const keepaliveTimer = setInterval(() => {
+      if (!res.writableEnded) {
+        res.write(': keepalive\n\n');
+      }
+    }, 10_000);
+
     try {
       const result = await chatService.askQuestion(userId, conversationId, body.data.question, {
         signal: abortController.signal,
@@ -135,6 +141,8 @@ export function createConversationsRouter({
       if (!res.writableEnded) {
         res.end();
       }
+    } finally {
+      clearInterval(keepaliveTimer);
     }
   });
 

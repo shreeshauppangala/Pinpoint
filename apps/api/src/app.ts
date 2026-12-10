@@ -9,17 +9,24 @@ import { AppError } from './errors.js';
 import { createOriginCheck } from './middleware/originCheck.js';
 import { createAuthRateLimiters, type AuthRateLimitOptions } from './middleware/rateLimit.js';
 import { createRequireUser } from './middleware/requireUser.js';
+import { OpenAIEmbeddingProvider, type EmbeddingProvider } from './providers/embeddings.js';
+import { AnthropicLlmProvider, type ChatLlmProvider } from './providers/llm.js';
 import { LocalStorageAdapter, type StorageAdapter } from './providers/storage.js';
 import { ChunkRepository } from './repositories/chunkRepository.js';
+import { ConversationRepository } from './repositories/conversationRepository.js';
 import { DocumentRepository } from './repositories/documentRepository.js';
 import { JobRepository } from './repositories/jobRepository.js';
+import { MessageRepository } from './repositories/messageRepository.js';
 import { SessionRepository } from './repositories/sessionRepository.js';
 import { UserRepository } from './repositories/userRepository.js';
 import { createAuthRouter } from './routes/auth.js';
+import { createConversationsRouter } from './routes/conversations.js';
 import { createDocumentsRouter } from './routes/documents.js';
 import { createHealthRouter } from './routes/health.js';
 import { AuthService } from './services/authService.js';
+import { ChatService } from './services/chatService.js';
 import { DocumentService } from './services/documentService.js';
+import { RetrievalService } from './services/retrievalService.js';
 
 export interface AppDependencies {
   db: Db;
@@ -27,6 +34,8 @@ export interface AppDependencies {
   logger: Logger;
   config: AppConfig;
   storage?: StorageAdapter;
+  embeddings?: EmbeddingProvider;
+  llm?: ChatLlmProvider;
   authRateLimit?: AuthRateLimitOptions;
 }
 
@@ -36,6 +45,8 @@ export function createApp({
   logger,
   config,
   storage,
+  embeddings,
+  llm,
   authRateLimit,
 }: AppDependencies): Express {
   const app = express();
@@ -61,7 +72,25 @@ export function createApp({
   const documentRepo = new DocumentRepository(db);
   const chunkRepo = new ChunkRepository(db);
   const jobRepo = new JobRepository(db);
+  const conversationRepo = new ConversationRepository(db);
+  const messageRepo = new MessageRepository(db);
+
   const storageAdapter = storage ?? new LocalStorageAdapter(config.STORAGE_DIR);
+  const embeddingProvider =
+    embeddings ??
+    new OpenAIEmbeddingProvider({
+      apiKey: config.OPENAI_API_KEY,
+      model: config.EMBEDDING_MODEL,
+      dimensions: config.EMBEDDING_DIMS,
+    });
+  const llmProvider =
+    llm ??
+    new AnthropicLlmProvider({
+      apiKey: config.ANTHROPIC_API_KEY,
+      visionModel: config.VISION_MODEL,
+      answerModel: config.ANSWER_MODEL,
+      rewriteModel: config.REWRITE_MODEL,
+    });
 
   const authService = new AuthService(userRepo, sessionRepo);
   const documentService = new DocumentService({
@@ -71,6 +100,22 @@ export function createApp({
     storage: storageAdapter,
     client: client as MongoClient,
     config,
+  });
+  const retrievalService = new RetrievalService({
+    chunks: chunkRepo,
+    documents: documentRepo,
+    embeddings: embeddingProvider,
+    llm: llmProvider,
+    logger,
+    config,
+  });
+  const chatService = new ChatService({
+    conversations: conversationRepo,
+    messages: messageRepo,
+    documents: documentRepo,
+    retrieval: retrievalService,
+    llm: llmProvider,
+    client: client as MongoClient,
   });
 
   const requireUser = createRequireUser(authService);
@@ -92,6 +137,13 @@ export function createApp({
       documentService,
       requireUser,
       config,
+    }),
+  );
+  app.use(
+    '/api/conversations',
+    createConversationsRouter({
+      chatService,
+      requireUser,
     }),
   );
 

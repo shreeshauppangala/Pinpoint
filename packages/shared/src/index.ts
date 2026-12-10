@@ -2,6 +2,9 @@ import { z } from 'zod';
 
 export const UuidSchema = z.string().uuid();
 
+export const NOT_FOUND_MESSAGE =
+  'I could not find this in your documents. Try rephrasing, or check that the right documents are uploaded.';
+
 export const EmailSchema = z
   .string()
   .trim()
@@ -108,6 +111,81 @@ export const MessageSourceSchema = z.object({
   snippet: z.string(),
 });
 export type MessageSource = z.infer<typeof MessageSourceSchema>;
+
+export const CreateConversationInputSchema = z.object({
+  title: z.string().trim().min(1).max(120).optional(),
+  docScope: z.array(UuidSchema).max(100).optional(),
+});
+export type CreateConversationInput = z.infer<typeof CreateConversationInputSchema>;
+
+export const ConversationIdParamSchema = z.object({
+  id: UuidSchema,
+});
+
+export const ConversationPublicSchema = z.object({
+  id: UuidSchema,
+  title: z.string().min(1),
+  docScope: z.array(UuidSchema).optional(),
+  createdAt: z.string().datetime(),
+});
+export type ConversationPublic = z.infer<typeof ConversationPublicSchema>;
+
+export const MessagePublicSchema = z.object({
+  id: UuidSchema,
+  conversationId: UuidSchema,
+  role: z.enum(['user', 'assistant']),
+  content: z.string(),
+  grounded: z.boolean().optional(),
+  createdAt: z.string().datetime(),
+  sources: z.array(MessageSourceSchema),
+});
+export type MessagePublic = z.infer<typeof MessagePublicSchema>;
+
+export const CreateConversationResponseSchema = z.object({
+  conversation: ConversationPublicSchema,
+});
+export type CreateConversationResponse = z.infer<typeof CreateConversationResponseSchema>;
+
+export const ConversationListResponseSchema = z.object({
+  conversations: z.array(ConversationPublicSchema),
+});
+export type ConversationListResponse = z.infer<typeof ConversationListResponseSchema>;
+
+export const ConversationDetailResponseSchema = z.object({
+  conversation: ConversationPublicSchema,
+  messages: z.array(MessagePublicSchema),
+});
+export type ConversationDetailResponse = z.infer<typeof ConversationDetailResponseSchema>;
+
+export const SendMessageInputSchema = z.object({
+  question: z
+    .string()
+    .trim()
+    .min(1, 'Please enter a question')
+    .max(4000, 'Question must be at most 4000 characters'),
+});
+export type SendMessageInput = z.infer<typeof SendMessageInputSchema>;
+
+export const SseStageSchema = z.enum(['searching', 'reading', 'writing']);
+export type SseStage = z.infer<typeof SseStageSchema>;
+
+export const SseStatusPayloadSchema = z.object({
+  stage: SseStageSchema,
+});
+export const SseTokenPayloadSchema = z.object({
+  delta: z.string(),
+});
+export const SseSourcesPayloadSchema = z.object({
+  sources: z.array(MessageSourceSchema),
+});
+export const SseDonePayloadSchema = z.object({
+  messageId: UuidSchema,
+  grounded: z.boolean(),
+  content: z.string(),
+});
+export const SseErrorPayloadSchema = z.object({
+  error: z.string(),
+});
 
 export const HealthResponseSchema = z.object({
   status: z.enum(['ok', 'degraded']),

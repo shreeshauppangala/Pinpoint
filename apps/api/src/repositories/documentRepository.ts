@@ -18,6 +18,16 @@ export class DocumentRepository {
     return documents.findOne({ _id: documentId, userId }, { session, projection: { pages: 0 } });
   }
 
+  async findByIds(userId: string, documentIds: string[]): Promise<DocumentDoc[]> {
+    if (documentIds.length === 0) {
+      return [];
+    }
+    const { documents } = getCollections(this.db);
+    return documents
+      .find({ _id: { $in: documentIds }, userId }, { projection: { pages: 0 } })
+      .toArray();
+  }
+
   async findByContentHash(userId: string, contentHash: string): Promise<DocumentDoc | null> {
     const { documents } = getCollections(this.db);
     return documents.findOne({ userId, contentHash }, { projection: { pages: 0 } });

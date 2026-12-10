@@ -1,17 +1,33 @@
 import {
   ApiErrorSchema,
   AuthResponseSchema,
+  ConversationDetailResponseSchema,
+  ConversationListResponseSchema,
+  CreateConversationResponseSchema,
   DocumentDetailResponseSchema,
   DocumentListResponseSchema,
+  DocumentPageResponseSchema,
   HealthResponseSchema,
+  SseDonePayloadSchema,
+  SseErrorPayloadSchema,
+  SseSourcesPayloadSchema,
+  SseStatusPayloadSchema,
+  SseTokenPayloadSchema,
   UploadConflictResponseSchema,
   type AuthResponse,
+  type ConversationDetailResponse,
+  type ConversationListResponse,
+  type CreateConversationInput,
+  type CreateConversationResponse,
   type DocumentDetailResponse,
   type DocumentListResponse,
+  type DocumentPageResponse,
   type DocumentPublic,
   type HealthResponse,
   type LoginInput,
+  type MessageSource,
   type SignupInput,
+  type SseStage,
 } from '@askmydocs/shared';
 
 export class ApiClientError extends Error {
@@ -105,6 +121,17 @@ export async function listDocuments(): Promise<DocumentListResponse> {
   return DocumentListResponseSchema.parse(json);
 }
 
+export async function fetchDocumentPage(
+  documentId: string,
+  pageNumber: number,
+): Promise<DocumentPageResponse> {
+  const json = await requestJson(
+    `/api/documents/${encodeURIComponent(documentId)}/pages/${pageNumber}`,
+    { cache: 'no-store' },
+  );
+  return DocumentPageResponseSchema.parse(json);
+}
+
 export async function deleteDocument(documentId: string): Promise<void> {
   await requestJson(`/api/documents/${encodeURIComponent(documentId)}`, {
     method: 'DELETE',
@@ -182,4 +209,132 @@ export function uploadDocument(
 
     xhr.send(formData);
   });
+}
+
+export async function listConversations(): Promise<ConversationListResponse> {
+  const json = await requestJson('/api/conversations', { cache: 'no-store' });
+  return ConversationListResponseSchema.parse(json);
+}
+
+export async function createConversation(
+  input: CreateConversationInput,
+): Promise<CreateConversationResponse> {
+  const json = await requestJson('/api/conversations', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+  return CreateConversationResponseSchema.parse(json);
+}
+
+export async function fetchConversation(
+  conversationId: string,
+): Promise<ConversationDetailResponse> {
+  const json = await requestJson(`/api/conversations/${encodeURIComponent(conversationId)}`, {
+    cache: 'no-store',
+  });
+  return ConversationDetailResponseSchema.parse(json);
+}
+
+export async function deleteConversation(conversationId: string): Promise<void> {
+  await requestJson(`/api/conversations/${encodeURIComponent(conversationId)}`, {
+    method: 'DELETE',
+  });
+}
+
+export interface ChatStreamHandlers {
+  onStatus?: (stage: SseStage) => void;
+  onToken?: (delta: string) => void;
+  onSources?: (sources: MessageSource[]) => void;
+  onDone?: (payload: { messageId: string; grounded: boolean; content: string }) => void;
+  onError?: (error: string) => void;
+}
+
+export async function streamChatMessage(
+  conversationId: string,
+  question: string,
+  handlers: ChatStreamHandlers,
+  signal?: AbortSignal,
+): Promise<void> {
+  const res = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}/messages`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'text/event-stream',
+    },
+    body: JSON.stringify({ question }),
+    signal,
+  });
+
+  if (!res.ok) {
+    throw new ApiClientError(res.status, await parseErrorMessage(res));
+  }
+
+  if (!res.body) {
+    throw new ApiClientError(500, 'Streaming response body unavailable');
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+
+  const dispatchBlock = (block: string) => {
+    const lines = block.split('\n');
+    let eventName = 'message';
+    const dataLines: string[] = [];
+
+    for (const rawLine of lines) {
+      const line = rawLine.replace(/\r$/, '');
+      if (line.startsWith('event:')) {
+        eventName = line.slice('event:'.length).trim();
+      } else if (line.startsWith('data:')) {
+        dataLines.push(line.slice('data:'.length).trimStart());
+      }
+    }
+
+    if (dataLines.length === 0) return;
+    let payload: unknown;
+    try {
+      payload = JSON.parse(dataLines.join('\n'));
+    } catch {
+      return;
+    }
+
+    if (eventName === 'status') {
+      const parsed = SseStatusPayloadSchema.safeParse(payload);
+      if (parsed.success) handlers.onStatus?.(parsed.data.stage);
+    } else if (eventName === 'token') {
+      const parsed = SseTokenPayloadSchema.safeParse(payload);
+      if (parsed.success) handlers.onToken?.(parsed.data.delta);
+    } else if (eventName === 'sources') {
+      const parsed = SseSourcesPayloadSchema.safeParse(payload);
+      if (parsed.success) handlers.onSources?.(parsed.data.sources);
+    } else if (eventName === 'done') {
+      const parsed = SseDonePayloadSchema.safeParse(payload);
+      if (parsed.success) handlers.onDone?.(parsed.data);
+    } else if (eventName === 'error') {
+      const parsed = SseErrorPayloadSchema.safeParse(payload);
+      if (parsed.success) handlers.onError?.(parsed.data.error);
+    }
+  };
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+
+    let sepIdx = buffer.indexOf('\n\n');
+    while (sepIdx !== -1) {
+      const block = buffer.slice(0, sepIdx);
+      buffer = buffer.slice(sepIdx + 2);
+      if (block.trim()) {
+        dispatchBlock(block);
+      }
+      sepIdx = buffer.indexOf('\n\n');
+    }
+  }
+
+  if (buffer.trim()) {
+    dispatchBlock(buffer);
+  }
 }

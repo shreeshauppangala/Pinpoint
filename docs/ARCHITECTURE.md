@@ -27,7 +27,7 @@
 
 ## 4. System architecture
 
-```bash
+```text
 Browser (Next.js UI)
    | same-origin /api/* (rewrite)
    v
@@ -194,7 +194,7 @@ If the model output is `NOT_FOUND`, show the standard message: `I could not find
 
 ## 11. Repository, environment and run
 
-```bash
+```text
 .
   CLAUDE.md
   README.md

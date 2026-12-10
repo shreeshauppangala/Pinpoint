@@ -1,3 +1,10 @@
+export { AppSidebar } from './AppSidebar';
+export { ChatThread } from './ChatThread';
+export { CitationChip } from './CitationChip';
+export { CitationDrawer } from './CitationDrawer';
 export { DocumentList } from './DocumentList';
+export { MessageBubble } from './MessageBubble';
+export { NotFoundNotice } from './NotFoundNotice';
 export { Providers } from './Providers';
+export { ScopeSelector } from './ScopeSelector';
 export { UploadDropzone } from './UploadDropzone';

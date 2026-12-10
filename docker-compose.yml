@@ -5,6 +5,7 @@ services:
       - '27017:27017'
     volumes:
       - atlas_data:/data/db
+      - atlas_configdb:/data/configdb
       - atlas_mongot:/data/mongot
 
   api:
@@ -102,5 +103,6 @@ services:
 
 volumes:
   atlas_data:
+  atlas_configdb:
   atlas_mongot:
   files_data:

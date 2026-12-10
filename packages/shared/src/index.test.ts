@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CreateConversationInputSchema,
   DocumentPageParamsSchema,
   DocumentPublicSchema,
   HealthResponseSchema,
   LoginInputSchema,
+  SendMessageInputSchema,
   SignupInputSchema,
   UploadDocumentFieldsSchema,
   UuidSchema,
@@ -75,5 +77,18 @@ describe('shared schemas', () => {
       replacesDocumentId: { $ne: null },
     });
     expect(badReplace.success).toBe(false);
+  });
+
+  it('validates conversation and message input schemas', () => {
+    const conv = CreateConversationInputSchema.parse({
+      title: 'Lease questions',
+      docScope: ['11111111-1111-4111-8111-111111111111'],
+    });
+    expect(conv.docScope).toHaveLength(1);
+
+    const badMsg = SendMessageInputSchema.safeParse({
+      question: { $ne: '' },
+    });
+    expect(badMsg.success).toBe(false);
   });
 });

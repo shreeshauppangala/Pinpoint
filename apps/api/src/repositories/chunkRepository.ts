@@ -1,6 +1,58 @@
 import type { ClientSession, Db } from 'mongodb';
 import { getCollections, type ChunkDoc } from '../db/collections.js';
 
+export interface SearchHit {
+  id: string;
+  score: number;
+}
+
+const KEYWORD_STOP_WORDS = new Set([
+  'a',
+  'an',
+  'and',
+  'are',
+  'as',
+  'at',
+  'be',
+  'by',
+  'can',
+  'did',
+  'do',
+  'does',
+  'for',
+  'from',
+  'how',
+  'in',
+  'is',
+  'it',
+  'of',
+  'on',
+  'or',
+  'that',
+  'the',
+  'this',
+  'to',
+  'was',
+  'were',
+  'what',
+  'when',
+  'where',
+  'which',
+  'who',
+  'why',
+  'will',
+  'with',
+]);
+
+export function extractKeywordQuery(rawQuery: string): string {
+  const tokens = rawQuery
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, ' ')
+    .split(/\s+/)
+    .filter((token) => token.length > 1 && !KEYWORD_STOP_WORDS.has(token));
+  return tokens.join(' ');
+}
+
 export class ChunkRepository {
   private readonly db: Db;
 
@@ -76,5 +128,126 @@ export class ChunkRepository {
       ])
       .toArray();
     return results.length > 0;
+  }
+
+  async vectorSearch(
+    userId: string,
+    params: {
+      queryVector: number[];
+      docScope?: string[];
+      limit?: number;
+      numCandidates?: number;
+    },
+  ): Promise<SearchHit[]> {
+    const { chunks } = getCollections(this.db);
+    const filter: Record<string, unknown> = {
+      userId,
+      active: true,
+    };
+    if (params.docScope && params.docScope.length > 0) {
+      filter.documentId = { $in: params.docScope };
+    }
+
+    const rows = await chunks
+      .aggregate<{ _id: string; score: number }>([
+        {
+          $vectorSearch: {
+            index: 'chunks_vec',
+            path: 'embedding',
+            queryVector: params.queryVector,
+            numCandidates: params.numCandidates ?? 200,
+            limit: params.limit ?? 30,
+            filter,
+          },
+        },
+        {
+          $project: {
+            _id: 1,
+            score: { $meta: 'vectorSearchScore' },
+          },
+        },
+      ])
+      .toArray();
+
+    return rows.map((row) => ({ id: row._id, score: row.score }));
+  }
+
+  async keywordSearch(
+    userId: string,
+    params: {
+      query: string;
+      docScope?: string[];
+      limit?: number;
+    },
+  ): Promise<SearchHit[]> {
+    const trimmed = extractKeywordQuery(params.query);
+    if (!trimmed) {
+      return [];
+    }
+
+    const { chunks } = getCollections(this.db);
+    const filterClauses: Record<string, unknown>[] = [
+      { equals: { path: 'userId', value: userId } },
+      { equals: { path: 'active', value: true } },
+    ];
+    if (params.docScope && params.docScope.length > 0) {
+      filterClauses.push({ in: { path: 'documentId', value: params.docScope } });
+    }
+
+    const rows = await chunks
+      .aggregate<{ _id: string; score: number }>([
+        {
+          $search: {
+            index: 'chunks_text',
+            compound: {
+              must: [
+                {
+                  text: {
+                    query: trimmed,
+                    path: 'content',
+                  },
+                },
+              ],
+              filter: filterClauses,
+            },
+          },
+        },
+        { $limit: params.limit ?? 30 },
+        {
+          $project: {
+            _id: 1,
+            score: { $meta: 'searchScore' },
+          },
+        },
+      ])
+      .toArray();
+
+    return rows.map((row) => ({ id: row._id, score: row.score }));
+  }
+
+  async hydrateByIds(userId: string, chunkIds: string[]): Promise<ChunkDoc[]> {
+    if (chunkIds.length === 0) {
+      return [];
+    }
+    const { chunks } = getCollections(this.db);
+    return chunks.find({ _id: { $in: chunkIds }, userId, active: true }).toArray();
+  }
+
+  async findAdjacentTableChunks(
+    userId: string,
+    targets: Array<{ documentId: string; ordinal: number }>,
+  ): Promise<ChunkDoc[]> {
+    if (targets.length === 0) {
+      return [];
+    }
+    const { chunks } = getCollections(this.db);
+    return chunks
+      .find({
+        userId,
+        active: true,
+        kind: 'table',
+        $or: targets.map((t) => ({ documentId: t.documentId, ordinal: t.ordinal })),
+      })
+      .toArray();
   }
 }

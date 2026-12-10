@@ -1,6 +1,6 @@
 'use client';
 
-import { LoginInputSchema } from '@askmydocs/shared';
+import { LoginInputSchema } from '@pinpoint/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -47,7 +47,7 @@ export default function LoginPage() {
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-12">
       <div className="rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-          Sign in to AskMyDocs
+          Sign in to Pin Point
         </h1>
         <p className="mt-2 text-sm text-slate-600">
           Access your private document library and cited Q&amp;A history.

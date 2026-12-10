@@ -4,7 +4,7 @@ import { Providers } from '@/components/Providers';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'AskMyDocs',
+  title: 'Pin Point',
   description: 'Grounded Q&A over your documents with verifiable citations.',
 };
 

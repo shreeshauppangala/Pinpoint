@@ -1,4 +1,4 @@
-# AskMyDocs — Architecture Specification
+# Pin Point — Architecture Specification
 
 ## 3. Technology decisions
 
@@ -219,7 +219,7 @@ If the model output is `NOT_FOUND`, show the standard message: `I could not find
 **`.env.example`**
 
 ```bash
-MONGODB_URI=mongodb://db:27017/askmydocs?directConnection=true
+MONGODB_URI=mongodb://db:27017/pinpoint?directConnection=true
 SESSION_SECRET=change-me
 ANTHROPIC_API_KEY=
 OPENAI_API_KEY=

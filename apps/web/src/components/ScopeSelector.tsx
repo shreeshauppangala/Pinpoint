@@ -1,6 +1,6 @@
 'use client';
 
-import type { DocumentPublic } from '@askmydocs/shared';
+import type { DocumentPublic } from '@pinpoint/shared';
 
 interface ScopeSelectorProps {
   documents: DocumentPublic[];

@@ -1,4 +1,4 @@
-# Project: AskMyDocs (chat with your documents, RAG)
+# Project: Pin Point (chat with your documents, RAG)
 
 Read docs/PRD.md and docs/ARCHITECTURE.md before changing anything. They are the source of truth. If you want to deviate, say so and explain why before editing.
 

@@ -1,5 +1,5 @@
 import type { ClientSession } from 'mongodb';
-import type { DocumentStatus, DocumentWarning } from '@askmydocs/shared';
+import type { DocumentStatus, DocumentWarning } from '@pinpoint/shared';
 import type { DocumentDoc, DocumentPageText } from '../db/collections.js';
 import type { ScopedDbContext } from '../db/scopedDb.js';
 

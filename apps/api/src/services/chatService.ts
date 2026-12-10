@@ -6,7 +6,7 @@ import {
   type MessagePublic,
   type MessageSource,
   type SseStage,
-} from '@askmydocs/shared';
+} from '@pinpoint/shared';
 import type { ConversationDoc, MessageDoc } from '../db/collections.js';
 import { NotFoundError } from '../errors.js';
 import type { AnswerSourceBlock } from '../prompts/answer.js';

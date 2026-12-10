@@ -3,7 +3,7 @@ import { createReadStream } from 'node:fs';
 import { readFile, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import type { MongoClient } from 'mongodb';
-import type { DocumentPageResponse, DocumentPublic } from '@askmydocs/shared';
+import type { DocumentPageResponse, DocumentPublic } from '@pinpoint/shared';
 import type { AppConfig } from '../config.js';
 import type { DocumentDoc } from '../db/collections.js';
 import { AppError, ConflictError, NotFoundError, ValidationError } from '../errors.js';

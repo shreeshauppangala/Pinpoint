@@ -10,7 +10,7 @@ import { SESSION_COOKIE_NAME } from '../services/authService.js';
 
 const TEST_MONGODB_URI =
   process.env.TEST_MONGODB_URI ??
-  'mongodb://localhost:27017/askmydocs_auth_test?directConnection=true';
+  'mongodb://localhost:27017/pinpoint_auth_test?directConnection=true';
 
 function extractCookiePair(setCookieHeader: string | string[] | undefined): string {
   const cookies = Array.isArray(setCookieHeader)

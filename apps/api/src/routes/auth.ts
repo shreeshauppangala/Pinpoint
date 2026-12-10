@@ -4,7 +4,7 @@ import {
   DeleteAccountInputSchema,
   LoginInputSchema,
   SignupInputSchema,
-} from '@askmydocs/shared';
+} from '@pinpoint/shared';
 import type { AppConfig } from '../config.js';
 import { ValidationError } from '../errors.js';
 import { AuthService, SESSION_COOKIE_NAME } from '../services/authService.js';

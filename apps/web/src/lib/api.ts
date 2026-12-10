@@ -28,7 +28,7 @@ import {
   type MessageSource,
   type SignupInput,
   type SseStage,
-} from '@askmydocs/shared';
+} from '@pinpoint/shared';
 
 export class ApiClientError extends Error {
   readonly status: number;

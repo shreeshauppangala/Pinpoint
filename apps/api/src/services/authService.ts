@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { hash as argon2Hash, verify as argon2Verify } from '@node-rs/argon2';
 import { MongoServerError, type MongoClient } from 'mongodb';
-import type { UserPublic } from '@askmydocs/shared';
+import type { UserPublic } from '@pinpoint/shared';
 import type { UserDoc } from '../db/collections.js';
 import type { SystemQueries } from '../db/systemQueries.js';
 import { ConflictError, UnauthorizedError } from '../errors.js';
@@ -17,7 +17,7 @@ import type { DocumentService } from './documentService.js';
 const ARGON2ID_ALGORITHM = 2; // Algorithm.Argon2id in @node-rs/argon2
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-export const SESSION_COOKIE_NAME = 'askmydocs_session';
+export const SESSION_COOKIE_NAME = 'pinpoint_session';
 
 export interface AuthSessionResult {
   user: UserPublic;

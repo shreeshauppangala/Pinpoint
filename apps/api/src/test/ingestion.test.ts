@@ -28,7 +28,7 @@ import { IngestionWorker } from '../services/ingestionWorker.js';
 
 const TEST_MONGODB_URI =
   process.env.TEST_MONGODB_URI ??
-  'mongodb://localhost:27017/askmydocs_ingestion_test?directConnection=true';
+  'mongodb://localhost:27017/pinpoint_ingestion_test?directConnection=true';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FIXTURES_DIR = path.join(__dirname, 'fixtures');
@@ -76,7 +76,7 @@ describe('Upload & ingestion integration tests', () => {
   const logger = createLogger(baseConfig);
 
   beforeAll(async () => {
-    tempStorageDir = await mkdtemp(path.join(os.tmpdir(), 'askmydocs-test-'));
+    tempStorageDir = await mkdtemp(path.join(os.tmpdir(), 'pinpoint-test-'));
     client = new MongoClient(TEST_MONGODB_URI, {
       serverSelectionTimeoutMS: 5000,
       ignoreUndefined: true,

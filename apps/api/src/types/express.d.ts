@@ -1,4 +1,4 @@
-import type { UserPublic } from '@askmydocs/shared';
+import type { UserPublic } from '@pinpoint/shared';
 
 declare global {
   namespace Express {

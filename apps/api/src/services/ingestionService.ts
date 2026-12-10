@@ -1,6 +1,6 @@
 import type { MongoClient } from 'mongodb';
 import type { Logger } from 'pino';
-import type { DocumentWarning } from '@askmydocs/shared';
+import type { DocumentWarning } from '@pinpoint/shared';
 import type { AppConfig } from '../config.js';
 import type { DocumentDoc, JobDoc } from '../db/collections.js';
 import {

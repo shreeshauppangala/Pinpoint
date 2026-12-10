@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { MongoClient, type Db } from 'mongodb';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { NOT_FOUND_MESSAGE } from '@askmydocs/shared';
+import { NOT_FOUND_MESSAGE } from '@pinpoint/shared';
 import { createApp } from '../app.js';
 import { loadConfig } from '../config.js';
 import { getCollections } from '../db/collections.js';
@@ -36,7 +36,7 @@ import { reciprocalRankFusion, type RetrievedChunk } from '../services/retrieval
 
 const TEST_MONGODB_URI =
   process.env.TEST_MONGODB_URI ??
-  'mongodb://localhost:27017/askmydocs_chat_test?directConnection=true';
+  'mongodb://localhost:27017/pinpoint_chat_test?directConnection=true';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FIXTURES_DIR = path.join(__dirname, 'fixtures');
@@ -174,7 +174,7 @@ describe('Retrieval & streaming chat integration tests', () => {
   const logger = createLogger(config);
 
   beforeAll(async () => {
-    tempStorageDir = await mkdtemp(path.join(os.tmpdir(), 'askmydocs-chat-test-'));
+    tempStorageDir = await mkdtemp(path.join(os.tmpdir(), 'pinpoint-chat-test-'));
     client = new MongoClient(TEST_MONGODB_URI, {
       serverSelectionTimeoutMS: 5000,
       ignoreUndefined: true,

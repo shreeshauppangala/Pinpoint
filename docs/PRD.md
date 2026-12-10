@@ -1,8 +1,8 @@
-# AskMyDocs — Product Requirements Document (PRD)
+# Pin Point — Product Requirements Document (PRD)
 
 ## 1. Product overview
 
-**Working name:** AskMyDocs.
+**Product name:** Pin Point.
 
 **One-liner:** Sign up, upload your documents, and ask questions in plain language. Every answer shows exactly where it came from, or says it could not find one.
 

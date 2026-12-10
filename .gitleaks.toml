@@ -1,4 +1,4 @@
-title = "AskMyDocs gitleaks config"
+title = "Pin Point gitleaks config"
 
 [extend]
 useDefault = true

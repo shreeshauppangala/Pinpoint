@@ -1,6 +1,6 @@
 'use client';
 
-import type { DocumentPublic } from '@askmydocs/shared';
+import type { DocumentPublic } from '@pinpoint/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { ApiClientError, UploadConflictClientError, uploadDocument } from '@/lib/api';

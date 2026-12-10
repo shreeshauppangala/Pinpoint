@@ -1,5 +1,5 @@
 {
-  "name": "askmydocs",
+  "name": "pinpoint",
   "version": "0.1.0",
   "private": true,
   "workspaces": [
@@ -8,14 +8,14 @@
   ],
   "scripts": {
     "prepare": "git config core.hooksPath .githooks || true",
-    "dev": "npm run build -w @askmydocs/shared && concurrently -n api,worker,web -c cyan,magenta,green \"npm run dev -w @askmydocs/api\" \"npm run dev:worker -w @askmydocs/api\" \"npm run dev -w @askmydocs/web\"",
-    "build": "npm run build -w @askmydocs/shared && npm run build -w @askmydocs/api && npm run build -w @askmydocs/web",
-    "test": "npm run build -w @askmydocs/shared && npm test -w @askmydocs/shared && npm test -w @askmydocs/api",
-    "lint": "eslint . && npm run lint -w @askmydocs/web",
-    "typecheck": "npm run build -w @askmydocs/shared && npm run typecheck -w @askmydocs/shared && npm run typecheck -w @askmydocs/api && npm run typecheck -w @askmydocs/web",
+    "dev": "npm run build -w @pinpoint/shared && concurrently -n api,worker,web -c cyan,magenta,green \"npm run dev -w @pinpoint/api\" \"npm run dev:worker -w @pinpoint/api\" \"npm run dev -w @pinpoint/web\"",
+    "build": "npm run build -w @pinpoint/shared && npm run build -w @pinpoint/api && npm run build -w @pinpoint/web",
+    "test": "npm run build -w @pinpoint/shared && npm test -w @pinpoint/shared && npm test -w @pinpoint/api",
+    "lint": "eslint . && npm run lint -w @pinpoint/web",
+    "typecheck": "npm run build -w @pinpoint/shared && npm run typecheck -w @pinpoint/shared && npm run typecheck -w @pinpoint/api && npm run typecheck -w @pinpoint/web",
     "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,md,yml,yaml}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,json,md,yml,yaml}\"",
-    "db:migrate": "npm run db:migrate -w @askmydocs/api"
+    "db:migrate": "npm run db:migrate -w @pinpoint/api"
   },
   "devDependencies": {
     "@eslint/js": "^9.21.0",

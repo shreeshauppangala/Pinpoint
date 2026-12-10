@@ -1,5 +1,5 @@
 {
-  "name": "@askmydocs/web",
+  "name": "@pinpoint/web",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@askmydocs/shared": "*",
+    "@pinpoint/shared": "*",
     "@tanstack/react-query": "^5.108.7",
     "next": "^16.5.1",
     "react": "^19.0.0",

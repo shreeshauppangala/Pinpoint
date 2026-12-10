@@ -7,7 +7,7 @@ const EnvSchema = z
     MONGODB_URI: z
       .string()
       .min(1)
-      .default('mongodb://localhost:27017/askmydocs?directConnection=true'),
+      .default('mongodb://localhost:27017/pinpoint?directConnection=true'),
     SESSION_SECRET: z.string().min(1).default('dev-session-secret-change-in-prod'),
     GEMINI_API_KEY: z.string().default(''),
     ANSWER_MODEL: z.string().min(1).default('gemini-3.8-flash'),

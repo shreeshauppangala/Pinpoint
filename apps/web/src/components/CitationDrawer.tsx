@@ -1,6 +1,6 @@
 'use client';
 
-import type { MessageSource } from '@askmydocs/shared';
+import type { MessageSource } from '@pinpoint/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { fetchDocumentPage } from '@/lib/api';

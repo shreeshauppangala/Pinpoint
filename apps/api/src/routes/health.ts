@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import type { Db } from 'mongodb';
-import { HealthResponseSchema } from '@askmydocs/shared';
+import { HealthResponseSchema } from '@pinpoint/shared';
 
 export function createHealthRouter(db: Db): Router {
   const router = Router();

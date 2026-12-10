@@ -1,5 +1,5 @@
 import { PDFDocument } from 'pdf-lib';
-import type { DocumentWarning } from '@askmydocs/shared';
+import type { DocumentWarning } from '@pinpoint/shared';
 import type { VisionProvider } from '../providers/llm.js';
 import type { ParsedPage } from './parse.js';
 

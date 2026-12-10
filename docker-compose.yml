@@ -23,7 +23,7 @@ services:
     environment:
       NODE_ENV: ${NODE_ENV:-development}
       PORT: 4000
-      MONGODB_URI: ${MONGODB_URI:-mongodb://db:27017/askmydocs?directConnection=true}
+      MONGODB_URI: ${MONGODB_URI:-mongodb://db:27017/pinpoint?directConnection=true}
       SESSION_SECRET: ${SESSION_SECRET:-dev-session-secret-change-in-prod}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       ANSWER_MODEL: ${ANSWER_MODEL:-gemini-3.8-flash}
@@ -67,7 +67,7 @@ services:
         required: false
     environment:
       NODE_ENV: ${NODE_ENV:-development}
-      MONGODB_URI: ${MONGODB_URI:-mongodb://db:27017/askmydocs?directConnection=true}
+      MONGODB_URI: ${MONGODB_URI:-mongodb://db:27017/pinpoint?directConnection=true}
       SESSION_SECRET: ${SESSION_SECRET:-dev-session-secret-change-in-prod}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       ANSWER_MODEL: ${ANSWER_MODEL:-gemini-3.8-flash}
@@ -84,7 +84,7 @@ services:
       WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3000}
     volumes:
       - files_data:/data/files
-    command: ['npm', 'run', 'start:worker', '-w', '@askmydocs/api']
+    command: ['npm', 'run', 'start:worker', '-w', '@pinpoint/api']
 
   web:
     build:

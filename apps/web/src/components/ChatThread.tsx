@@ -1,6 +1,6 @@
 'use client';
 
-import type { MessagePublic, MessageSource, SseStage } from '@askmydocs/shared';
+import type { MessagePublic, MessageSource, SseStage } from '@pinpoint/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiClientError, streamChatMessage } from '@/lib/api';

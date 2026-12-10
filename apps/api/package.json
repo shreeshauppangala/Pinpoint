@@ -1,5 +1,5 @@
 {
-  "name": "@askmydocs/api",
+  "name": "@pinpoint/api",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -15,7 +15,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@askmydocs/shared": "*",
+    "@pinpoint/shared": "*",
     "@google/genai": "^3.9.0",
     "@node-rs/argon2": "^2.2.2",
     "cookie-parser": "^1.4.7",

@@ -30,7 +30,7 @@ import { RetrievalService } from '../services/retrievalService.js';
 
 const TEST_MONGODB_URI =
   process.env.TEST_MONGODB_URI ??
-  'mongodb://localhost:27017/askmydocs_isolation_test?directConnection=true';
+  'mongodb://localhost:27017/pinpoint_isolation_test?directConnection=true';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPOS_DIR = path.resolve(__dirname, '../repositories');
@@ -92,7 +92,7 @@ describe('Isolation & hardening tests (Phase 5)', () => {
   const logger = createLogger(config);
 
   beforeAll(async () => {
-    tempStorageDir = await mkdtemp(path.join(os.tmpdir(), 'askmydocs-phase5-test-'));
+    tempStorageDir = await mkdtemp(path.join(os.tmpdir(), 'pinpoint-phase5-test-'));
     client = new MongoClient(TEST_MONGODB_URI, {
       serverSelectionTimeoutMS: 5000,
       ignoreUndefined: true,

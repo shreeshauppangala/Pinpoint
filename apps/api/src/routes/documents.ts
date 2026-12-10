@@ -11,7 +11,7 @@ import {
   DocumentPageResponseSchema,
   UploadConflictResponseSchema,
   UploadDocumentFieldsSchema,
-} from '@askmydocs/shared';
+} from '@pinpoint/shared';
 import type { AppConfig } from '../config.js';
 import { AppError, ValidationError } from '../errors.js';
 import { DocumentService, DocumentUploadConflictError } from '../services/documentService.js';

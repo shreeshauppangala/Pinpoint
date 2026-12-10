@@ -29,7 +29,7 @@ import { RetrievalService } from '../services/retrievalService.js';
 
 const TEST_MONGODB_URI =
   process.env.TEST_MONGODB_URI ??
-  'mongodb://localhost:27017/askmydocs_phase4_test?directConnection=true';
+  'mongodb://localhost:27017/pinpoint_phase4_test?directConnection=true';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FIXTURES_DIR = path.join(__dirname, 'fixtures');
@@ -75,7 +75,7 @@ describe('Versions and hard deletion integration tests', () => {
   const logger = createLogger(config);
 
   beforeAll(async () => {
-    tempStorageDir = await mkdtemp(path.join(os.tmpdir(), 'askmydocs-phase4-test-'));
+    tempStorageDir = await mkdtemp(path.join(os.tmpdir(), 'pinpoint-phase4-test-'));
     client = new MongoClient(TEST_MONGODB_URI, {
       serverSelectionTimeoutMS: 5000,
       ignoreUndefined: true,

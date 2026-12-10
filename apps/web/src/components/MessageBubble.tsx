@@ -1,6 +1,6 @@
 'use client';
 
-import type { MessagePublic, MessageSource } from '@askmydocs/shared';
+import type { MessagePublic, MessageSource } from '@pinpoint/shared';
 import ReactMarkdown from 'react-markdown';
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize';
 import remarkGfm from 'remark-gfm';

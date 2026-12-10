@@ -12,9 +12,9 @@ COPY tsconfig.base.json ./
 COPY packages/shared packages/shared
 COPY apps/api apps/api
 
-RUN npm run build -w @askmydocs/shared && npm run build -w @askmydocs/api
+RUN npm run build -w @pinpoint/shared && npm run build -w @pinpoint/api
 
 RUN mkdir -p /data/files
 
 EXPOSE 4000
-CMD ["sh", "-c", "npm run db:migrate:prod -w @askmydocs/api && npm run start -w @askmydocs/api"]
+CMD ["sh", "-c", "npm run db:migrate:prod -w @pinpoint/api && npm run start -w @pinpoint/api"]

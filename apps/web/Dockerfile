@@ -15,7 +15,7 @@ COPY apps/web apps/web
 ARG API_INTERNAL_URL=http://api:4000
 ENV API_INTERNAL_URL=${API_INTERNAL_URL}
 
-RUN npm run build -w @askmydocs/shared && npm run build -w @askmydocs/web
+RUN npm run build -w @pinpoint/shared && npm run build -w @pinpoint/web
 
 EXPOSE 3000
-CMD ["npm", "run", "start", "-w", "@askmydocs/web"]
+CMD ["npm", "run", "start", "-w", "@pinpoint/web"]

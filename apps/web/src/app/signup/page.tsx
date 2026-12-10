@@ -1,6 +1,6 @@
 'use client';
 
-import { PasswordMinLength, SignupInputSchema } from '@askmydocs/shared';
+import { PasswordMinLength, SignupInputSchema } from '@pinpoint/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -47,7 +47,7 @@ export default function SignupPage() {
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-12">
       <div className="rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-          Create your AskMyDocs account
+          Create your Pin Point account
         </h1>
         <p className="mt-2 text-sm text-slate-600">
           Your documents are isolated to your account and never shared with other users.

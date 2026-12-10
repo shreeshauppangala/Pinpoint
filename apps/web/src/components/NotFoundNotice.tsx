@@ -1,6 +1,6 @@
 'use client';
 
-import { NOT_FOUND_MESSAGE } from '@askmydocs/shared';
+import { NOT_FOUND_MESSAGE } from '@pinpoint/shared';
 
 export function NotFoundNotice({ message }: { message?: string }) {
   return (

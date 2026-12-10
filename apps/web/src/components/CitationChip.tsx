@@ -1,6 +1,6 @@
 'use client';
 
-import type { MessageSource } from '@askmydocs/shared';
+import type { MessageSource } from '@pinpoint/shared';
 
 interface CitationChipProps {
   ordinal: number;

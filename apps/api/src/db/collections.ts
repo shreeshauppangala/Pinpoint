@@ -1,5 +1,5 @@
 import type { Collection, Db } from 'mongodb';
-import type { DocumentStatus, DocumentWarning, MessageSource } from '@askmydocs/shared';
+import type { DocumentStatus, DocumentWarning, MessageSource } from '@pinpoint/shared';
 
 export interface UserDoc {
   _id: string;

@@ -87,7 +87,7 @@ export function AppSidebar({ activeConversationId }: { activeConversationId?: st
     <aside className="flex w-full shrink-0 flex-col border-b border-slate-200 bg-white md:w-64 md:border-r md:border-b-0">
       <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
         <Link href="/documents" className="text-base font-semibold text-slate-900">
-          AskMyDocs
+          Pin Point
         </Link>
         <div className="flex items-center gap-2">
           <button

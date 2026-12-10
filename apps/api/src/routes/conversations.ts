@@ -11,7 +11,7 @@ import {
   SseSourcesPayloadSchema,
   SseStatusPayloadSchema,
   SseTokenPayloadSchema,
-} from '@askmydocs/shared';
+} from '@pinpoint/shared';
 import { AppError, ValidationError } from '../errors.js';
 import { ChatService } from '../services/chatService.js';
 

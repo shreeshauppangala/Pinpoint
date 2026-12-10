@@ -1,4 +1,4 @@
-# AskMyDocs
+# Pin Point
 
 Sign up, upload your documents, and ask questions in plain language. Every answer shows exactly where it came from, or says it could not find one.
 
@@ -6,7 +6,7 @@ Sign up, upload your documents, and ask questions in plain language. Every answe
 
 ## 1. What it is and how to run it
 
-AskMyDocs is a single-tenant-isolated RAG web application built as an npm workspaces monorepo (`apps/web`, `apps/api`, `packages/shared`) backed by MongoDB 8 with Atlas Vector Search and Atlas Search.
+Pin Point is a single-tenant-isolated RAG web application built as an npm workspaces monorepo (`apps/web`, `apps/api`, `packages/shared`) backed by MongoDB 8 with Atlas Vector Search and Atlas Search.
 
 ### Quick start (one command)
 
@@ -114,8 +114,8 @@ Storage volume (original files, random UUID keys)
 ## 5. Test and evaluation status
 
 - **Automated tests (all passing against `mongodb/mongodb-atlas-local`, with mocked `EmbeddingProvider`, `VisionProvider`, and `ChatLlmProvider`):**
-  - `@askmydocs/shared`: **6/6** passing (`packages/shared/src/index.test.ts`)
-  - `@askmydocs/api`: **40/40** passing across 10 test files (`config`, `chunk`, `migrate`, `health`, `auth`, `ingestion`, `chat`, `versions-deletion`, `isolation-hardening`, `scoped-db`)
+  - `@pinpoint/shared`: **6/6** passing (`packages/shared/src/index.test.ts`)
+  - `@pinpoint/api`: **40/40** passing across 10 test files (`config`, `chunk`, `migrate`, `health`, `auth`, `ingestion`, `chat`, `versions-deletion`, `isolation-hardening`, `scoped-db`)
 - **Live-provider evaluation set:** The manual 25-question live evaluation run against external documents (`PRD section 14`) has **not** been run in this workspace (requires a live `GEMINI_API_KEY`). `MIN_SIMILARITY=0.62` is therefore currently at its PRD starting default rather than empirically tuned on live embeddings.
 
 ---

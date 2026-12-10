@@ -9,8 +9,10 @@ import type { DocumentDoc } from '../db/collections.js';
 import { AppError, ConflictError, NotFoundError, ValidationError } from '../errors.js';
 import type { StorageAdapter } from '../providers/storage.js';
 import { ChunkRepository } from '../repositories/chunkRepository.js';
+import { ConversationRepository } from '../repositories/conversationRepository.js';
 import { DocumentRepository } from '../repositories/documentRepository.js';
 import { JobRepository } from '../repositories/jobRepository.js';
+import { MessageRepository } from '../repositories/messageRepository.js';
 
 const ALLOWED_EXTENSIONS = new Map<string, string>([
   ['.pdf', 'application/pdf'],
@@ -100,6 +102,8 @@ export class DocumentService {
   private readonly documents: DocumentRepository;
   private readonly chunks: ChunkRepository;
   private readonly jobs: JobRepository;
+  private readonly messages: MessageRepository;
+  private readonly conversations: ConversationRepository;
   private readonly storage: StorageAdapter;
   private readonly client: MongoClient;
   private readonly config: Pick<AppConfig, 'MAX_FILE_MB' | 'MAX_DOCS_PER_USER'>;
@@ -108,6 +112,8 @@ export class DocumentService {
     documents: DocumentRepository;
     chunks: ChunkRepository;
     jobs: JobRepository;
+    messages: MessageRepository;
+    conversations: ConversationRepository;
     storage: StorageAdapter;
     client: MongoClient;
     config: Pick<AppConfig, 'MAX_FILE_MB' | 'MAX_DOCS_PER_USER'>;
@@ -115,6 +121,8 @@ export class DocumentService {
     this.documents = deps.documents;
     this.chunks = deps.chunks;
     this.jobs = deps.jobs;
+    this.messages = deps.messages;
+    this.conversations = deps.conversations;
     this.storage = deps.storage;
     this.client = deps.client;
     this.config = deps.config;
@@ -272,6 +280,8 @@ export class DocumentService {
       await session.withTransaction(async () => {
         await this.chunks.deleteByDocument(userId, documentId, session);
         await this.jobs.deleteByDocument(userId, documentId, session);
+        await this.messages.deleteCitingDocument(userId, documentId, session);
+        await this.conversations.removeDocFromScope(userId, documentId, session);
         await this.documents.deleteById(userId, documentId, session);
       });
     } finally {

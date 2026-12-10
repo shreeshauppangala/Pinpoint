@@ -92,14 +92,24 @@ export function createApp({
       rewriteModel: config.REWRITE_MODEL,
     });
 
-  const authService = new AuthService(userRepo, sessionRepo);
   const documentService = new DocumentService({
     documents: documentRepo,
     chunks: chunkRepo,
     jobs: jobRepo,
+    messages: messageRepo,
+    conversations: conversationRepo,
     storage: storageAdapter,
     client: client as MongoClient,
     config,
+  });
+  const authService = new AuthService(userRepo, sessionRepo, {
+    documents: documentRepo,
+    chunks: chunkRepo,
+    jobs: jobRepo,
+    conversations: conversationRepo,
+    messages: messageRepo,
+    documentService,
+    client: client as MongoClient,
   });
   const retrievalService = new RetrievalService({
     chunks: chunkRepo,

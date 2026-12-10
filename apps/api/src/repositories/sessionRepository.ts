@@ -1,4 +1,4 @@
-import type { Db } from 'mongodb';
+import type { ClientSession, Db } from 'mongodb';
 import { getCollections, type SessionDoc } from '../db/collections.js';
 
 export class SessionRepository {
@@ -37,9 +37,9 @@ export class SessionRepository {
     return result.deletedCount > 0;
   }
 
-  async deleteAllForUser(userId: string): Promise<number> {
+  async deleteAllForUser(userId: string, session?: ClientSession): Promise<number> {
     const { sessions } = getCollections(this.db);
-    const result = await sessions.deleteMany({ userId });
+    const result = await sessions.deleteMany({ userId }, { session });
     return result.deletedCount;
   }
 }

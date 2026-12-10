@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CreateConversationInputSchema,
+  DeleteAccountInputSchema,
   DocumentPageParamsSchema,
   DocumentPublicSchema,
   HealthResponseSchema,
@@ -90,5 +91,8 @@ describe('shared schemas', () => {
       question: { $ne: '' },
     });
     expect(badMsg.success).toBe(false);
+
+    const badDelete = DeleteAccountInputSchema.safeParse({ password: { $ne: '' } });
+    expect(badDelete.success).toBe(false);
   });
 });

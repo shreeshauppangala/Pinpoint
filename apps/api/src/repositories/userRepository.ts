@@ -1,4 +1,4 @@
-import type { Db } from 'mongodb';
+import type { ClientSession, Db } from 'mongodb';
 import { getCollections, type UserDoc } from '../db/collections.js';
 
 export class UserRepository {
@@ -31,5 +31,11 @@ export class UserRepository {
     };
     await users.insertOne(doc);
     return doc;
+  }
+
+  async deleteById(userId: string, session?: ClientSession): Promise<boolean> {
+    const { users } = getCollections(this.db);
+    const res = await users.deleteOne({ _id: userId }, { session });
+    return res.deletedCount > 0;
   }
 }

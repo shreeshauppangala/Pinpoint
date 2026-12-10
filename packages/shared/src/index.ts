@@ -29,6 +29,11 @@ export const LoginInputSchema = z.object({
 });
 export type LoginInput = z.infer<typeof LoginInputSchema>;
 
+export const DeleteAccountInputSchema = z.object({
+  password: z.string().min(1, 'Password is required').max(256),
+});
+export type DeleteAccountInput = z.infer<typeof DeleteAccountInputSchema>;
+
 export const UserPublicSchema = z.object({
   id: UuidSchema,
   email: EmailSchema,

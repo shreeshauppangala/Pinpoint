@@ -1,5 +1,10 @@
 import { Router, type RequestHandler, type Response } from 'express';
-import { AuthResponseSchema, LoginInputSchema, SignupInputSchema } from '@askmydocs/shared';
+import {
+  AuthResponseSchema,
+  DeleteAccountInputSchema,
+  LoginInputSchema,
+  SignupInputSchema,
+} from '@askmydocs/shared';
 import type { AppConfig } from '../config.js';
 import { ValidationError } from '../errors.js';
 import { AuthService, SESSION_COOKIE_NAME } from '../services/authService.js';
@@ -79,6 +84,18 @@ export function createAuthRouter({
 
   router.get('/me', requireUser, (req, res) => {
     res.status(200).json(AuthResponseSchema.parse({ user: req.user }));
+  });
+
+  router.delete('/account', requireUser, async (req, res) => {
+    const parsed = DeleteAccountInputSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      const firstIssue = parsed.error.issues[0]?.message ?? 'Password is required';
+      throw new ValidationError(firstIssue);
+    }
+
+    await authService.deleteAccount(req.userId!, parsed.data.password);
+    clearSessionCookie(res, isProd);
+    res.status(200).json({ ok: true });
   });
 
   return router;

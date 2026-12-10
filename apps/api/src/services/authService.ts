@@ -1,11 +1,17 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { hash as argon2Hash, verify as argon2Verify } from '@node-rs/argon2';
-import { MongoServerError } from 'mongodb';
+import { MongoServerError, type MongoClient } from 'mongodb';
 import type { UserPublic } from '@askmydocs/shared';
 import type { UserDoc } from '../db/collections.js';
 import { ConflictError, UnauthorizedError } from '../errors.js';
+import { ChunkRepository } from '../repositories/chunkRepository.js';
+import { ConversationRepository } from '../repositories/conversationRepository.js';
+import { DocumentRepository } from '../repositories/documentRepository.js';
+import { JobRepository } from '../repositories/jobRepository.js';
+import { MessageRepository } from '../repositories/messageRepository.js';
 import { SessionRepository } from '../repositories/sessionRepository.js';
 import { UserRepository } from '../repositories/userRepository.js';
+import type { DocumentService } from './documentService.js';
 
 const ARGON2ID_ALGORITHM = 2; // Algorithm.Argon2id in @node-rs/argon2
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -35,14 +41,26 @@ export function hashSessionToken(rawToken: string): string {
   return createHash('sha256').update(rawToken).digest('hex');
 }
 
+export interface AccountCleanupDeps {
+  documents: DocumentRepository;
+  chunks: ChunkRepository;
+  jobs: JobRepository;
+  conversations: ConversationRepository;
+  messages: MessageRepository;
+  documentService: DocumentService;
+  client: MongoClient;
+}
+
 export class AuthService {
   private readonly users: UserRepository;
   private readonly sessions: SessionRepository;
+  private readonly cleanup?: AccountCleanupDeps;
   private dummyHashPromise: Promise<string> | null = null;
 
-  constructor(users: UserRepository, sessions: SessionRepository) {
+  constructor(users: UserRepository, sessions: SessionRepository, cleanup?: AccountCleanupDeps) {
     this.users = users;
     this.sessions = sessions;
+    this.cleanup = cleanup;
   }
 
   private getDummyHash(): Promise<string> {
@@ -107,7 +125,6 @@ export class AuthService {
     const user = await this.users.findByEmailForAuth(normalizedEmail);
 
     if (!user) {
-      // Equalize timing with a real Argon2id verification even when user does not exist.
       const dummyHash = await this.getDummyHash();
       await argon2Verify(dummyHash, password);
       throw new UnauthorizedError('Invalid email or password');
@@ -145,5 +162,40 @@ export class AuthService {
 
   async logout(userId: string, tokenHash: string): Promise<void> {
     await this.sessions.deleteByTokenHash(userId, tokenHash);
+  }
+
+  async deleteAccount(userId: string, password: string): Promise<void> {
+    if (!this.cleanup) {
+      throw new Error('Account deletion dependencies are not configured');
+    }
+
+    const user = await this.users.findById(userId);
+    if (!user) {
+      throw new UnauthorizedError('Authentication required');
+    }
+
+    const valid = await argon2Verify(user.passwordHash, password);
+    if (!valid) {
+      throw new UnauthorizedError('Invalid password');
+    }
+
+    const userDocs = await this.cleanup.documents.listByUser(userId);
+    for (const doc of userDocs) {
+      await this.cleanup.documentService.deleteDocument(userId, doc._id);
+    }
+
+    const session = this.cleanup.client.startSession();
+    try {
+      await session.withTransaction(async () => {
+        await this.cleanup!.messages.deleteAllForUser(userId, session);
+        await this.cleanup!.conversations.deleteAllForUser(userId, session);
+        await this.cleanup!.jobs.deleteAllForUser(userId, session);
+        await this.cleanup!.chunks.deleteAllForUser(userId, session);
+        await this.sessions.deleteAllForUser(userId, session);
+        await this.users.deleteById(userId, session);
+      });
+    } finally {
+      await session.endSession();
+    }
   }
 }

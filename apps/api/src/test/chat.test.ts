@@ -19,7 +19,13 @@ import {
 import type { EmbeddingProvider } from '../providers/embeddings.js';
 import type { ChatLlmProvider, ChatTurn } from '../providers/llm.js';
 import { LocalStorageAdapter } from '../providers/storage.js';
-import { ChunkRepository, DocumentRepository, JobRepository } from '../repositories/index.js';
+import {
+  ChunkRepository,
+  ConversationRepository,
+  DocumentRepository,
+  JobRepository,
+  MessageRepository,
+} from '../repositories/index.js';
 import { SESSION_COOKIE_NAME } from '../services/authService.js';
 import { validateAndBuildSources } from '../services/chatService.js';
 import { IngestionService } from '../services/ingestionService.js';
@@ -221,12 +227,16 @@ describe('Retrieval & streaming chat integration tests', () => {
     expect(up.status).toBe(202);
 
     const chunkRepo = new ChunkRepository(db);
+    const jobs = new JobRepository(db);
     const worker = new IngestionWorker({
-      jobs: new JobRepository(db),
+      jobs,
       documents: new DocumentRepository(db),
       ingestion: new IngestionService({
         documents: new DocumentRepository(db),
         chunks: chunkRepo,
+        jobs,
+        messages: new MessageRepository(db),
+        conversations: new ConversationRepository(db),
         storage,
         embeddings,
         vision: null,

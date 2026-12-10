@@ -13,7 +13,13 @@ import { createLogger } from '../logger.js';
 import type { EmbeddingProvider } from '../providers/embeddings.js';
 import type { VisionProvider } from '../providers/llm.js';
 import { LocalStorageAdapter } from '../providers/storage.js';
-import { ChunkRepository, DocumentRepository, JobRepository } from '../repositories/index.js';
+import {
+  ChunkRepository,
+  ConversationRepository,
+  DocumentRepository,
+  JobRepository,
+  MessageRepository,
+} from '../repositories/index.js';
 import { SESSION_COOKIE_NAME } from '../services/authService.js';
 import { IngestionService } from '../services/ingestionService.js';
 import { IngestionWorker } from '../services/ingestionWorker.js';
@@ -118,10 +124,15 @@ describe('Upload & ingestion integration tests', () => {
     const documents = new DocumentRepository(db);
     const chunks = new ChunkRepository(db);
     const jobs = new JobRepository(db);
+    const messages = new MessageRepository(db);
+    const conversations = new ConversationRepository(db);
     const embeddings = new MockEmbeddingProvider();
     const ingestion = new IngestionService({
       documents,
       chunks,
+      jobs,
+      messages,
+      conversations,
       storage,
       embeddings,
       vision,

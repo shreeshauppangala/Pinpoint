@@ -2,7 +2,7 @@ import type { MongoClient } from 'mongodb';
 import type { Logger } from 'pino';
 import type { DocumentWarning } from '@askmydocs/shared';
 import type { AppConfig } from '../config.js';
-import type { JobDoc } from '../db/collections.js';
+import type { DocumentDoc, JobDoc } from '../db/collections.js';
 import {
   chunkDocumentPages,
   DocumentParseError,
@@ -16,7 +16,10 @@ import type { EmbeddingProvider } from '../providers/embeddings.js';
 import type { VisionProvider } from '../providers/llm.js';
 import type { StorageAdapter } from '../providers/storage.js';
 import { ChunkRepository } from '../repositories/chunkRepository.js';
+import { ConversationRepository } from '../repositories/conversationRepository.js';
 import { DocumentRepository } from '../repositories/documentRepository.js';
+import { JobRepository } from '../repositories/jobRepository.js';
+import { MessageRepository } from '../repositories/messageRepository.js';
 
 export class NonRetryableIngestionError extends Error {
   constructor(message: string) {
@@ -34,6 +37,9 @@ export interface IngestionServiceOptions {
 export class IngestionService {
   private readonly documents: DocumentRepository;
   private readonly chunks: ChunkRepository;
+  private readonly jobs: JobRepository;
+  private readonly messages: MessageRepository;
+  private readonly conversations: ConversationRepository;
   private readonly storage: StorageAdapter;
   private readonly embeddings: EmbeddingProvider;
   private readonly vision: VisionProvider | null;
@@ -47,6 +53,9 @@ export class IngestionService {
   constructor(deps: {
     documents: DocumentRepository;
     chunks: ChunkRepository;
+    jobs: JobRepository;
+    messages: MessageRepository;
+    conversations: ConversationRepository;
     storage: StorageAdapter;
     embeddings: EmbeddingProvider;
     vision: VisionProvider | null;
@@ -57,6 +66,9 @@ export class IngestionService {
   }) {
     this.documents = deps.documents;
     this.chunks = deps.chunks;
+    this.jobs = deps.jobs;
+    this.messages = deps.messages;
+    this.conversations = deps.conversations;
     this.storage = deps.storage;
     this.embeddings = deps.embeddings;
     this.vision = deps.vision;
@@ -163,6 +175,8 @@ export class IngestionService {
 
     const pagesToStore = parsed.pages.map((p) => ({ page: p.pageNumber, text: p.text }));
 
+    let replacedDoc: DocumentDoc | null = null;
+
     const session = this.client.startSession();
     try {
       await session.withTransaction(async () => {
@@ -175,12 +189,29 @@ export class IngestionService {
             warnings,
             pageCount: parsed.pageCount,
             pages: pagesToStore,
+            clearReplacesId: Boolean(doc.replacesId),
           },
           session,
         );
+
+        if (doc.replacesId) {
+          const oldDoc = await this.documents.findById(userId, doc.replacesId, session);
+          if (oldDoc) {
+            replacedDoc = oldDoc;
+            await this.chunks.deleteByDocument(userId, oldDoc._id, session);
+            await this.jobs.deleteByDocument(userId, oldDoc._id, session);
+            await this.messages.deleteCitingDocument(userId, oldDoc._id, session);
+            await this.conversations.replaceDocInScope(userId, oldDoc._id, documentId, session);
+            await this.documents.deleteById(userId, oldDoc._id, session);
+          }
+        }
       });
     } finally {
       await session.endSession();
+    }
+
+    if (replacedDoc) {
+      await this.storage.delete((replacedDoc as DocumentDoc).storageKey);
     }
   }
 }

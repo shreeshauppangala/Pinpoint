@@ -7,7 +7,13 @@ import {
   LocalStorageAdapter,
   OpenAIEmbeddingProvider,
 } from './providers/index.js';
-import { ChunkRepository, DocumentRepository, JobRepository } from './repositories/index.js';
+import {
+  ChunkRepository,
+  ConversationRepository,
+  DocumentRepository,
+  JobRepository,
+  MessageRepository,
+} from './repositories/index.js';
 import { IngestionService } from './services/ingestionService.js';
 import { IngestionWorker } from './services/ingestionWorker.js';
 
@@ -24,6 +30,8 @@ async function main(): Promise<void> {
   const documents = new DocumentRepository(conn.db);
   const chunks = new ChunkRepository(conn.db);
   const jobs = new JobRepository(conn.db);
+  const messages = new MessageRepository(conn.db);
+  const conversations = new ConversationRepository(conn.db);
   const storage = new LocalStorageAdapter(config.STORAGE_DIR);
   const embeddings = new OpenAIEmbeddingProvider({
     apiKey: config.OPENAI_API_KEY,
@@ -40,6 +48,9 @@ async function main(): Promise<void> {
   const ingestion = new IngestionService({
     documents,
     chunks,
+    jobs,
+    messages,
+    conversations,
     storage,
     embeddings,
     vision,

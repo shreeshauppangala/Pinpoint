@@ -92,6 +92,12 @@ export class ChunkRepository {
     return res.deletedCount;
   }
 
+  async deleteAllForUser(userId: string, session?: ClientSession): Promise<number> {
+    const { chunks } = getCollections(this.db);
+    const res = await chunks.deleteMany({ userId }, { session });
+    return res.deletedCount;
+  }
+
   async listByDocument(userId: string, documentId: string): Promise<ChunkDoc[]> {
     const { chunks } = getCollections(this.db);
     return chunks.find({ userId, documentId }).sort({ ordinal: 1 }).toArray();

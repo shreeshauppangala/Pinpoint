@@ -48,4 +48,10 @@ export class MessageRepository {
     );
     return res.deletedCount;
   }
+
+  async deleteAllForUser(userId: string, session?: ClientSession): Promise<number> {
+    const { messages } = getCollections(this.db);
+    const res = await messages.deleteMany({ userId }, { session });
+    return res.deletedCount;
+  }
 }

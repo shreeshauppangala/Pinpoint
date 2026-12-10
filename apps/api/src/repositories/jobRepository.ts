@@ -30,6 +30,12 @@ export class JobRepository {
     return res.deletedCount;
   }
 
+  async deleteAllForUser(userId: string, session?: ClientSession): Promise<number> {
+    const { jobs } = getCollections(this.db);
+    const res = await jobs.deleteMany({ userId }, { session });
+    return res.deletedCount;
+  }
+
   async claimNextJob(leaseMs: number, maxAttempts: number): Promise<JobDoc | null> {
     const { jobs } = getCollections(this.db);
     const now = new Date();

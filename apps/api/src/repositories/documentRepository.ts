@@ -70,6 +70,7 @@ export class DocumentRepository {
       warnings?: DocumentWarning[];
       pageCount?: number;
       pages?: DocumentPageText[];
+      clearReplacesId?: boolean;
     },
     session?: ClientSession,
   ): Promise<void> {
@@ -84,6 +85,9 @@ export class DocumentRepository {
       setFields.statusDetail = update.statusDetail;
     } else if (update.status === 'ready' || update.status === 'processing') {
       unsetFields.statusDetail = '';
+    }
+    if (update.clearReplacesId) {
+      unsetFields.replacesId = '';
     }
     if (update.warnings !== undefined) {
       setFields.warnings = update.warnings;

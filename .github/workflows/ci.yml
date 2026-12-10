@@ -25,6 +25,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run format:check
       - run: npm run typecheck
       - run: npm run lint
+      - run: npm run build
+      - run: docker compose up -d db --wait
       - run: npm test
+      - if: always()
+        run: docker compose down -v

@@ -107,6 +107,13 @@ export async function logout(): Promise<void> {
   });
 }
 
+export async function deleteAccount(password: string): Promise<void> {
+  await requestJson('/api/auth/account', {
+    method: 'DELETE',
+    body: JSON.stringify({ password }),
+  });
+}
+
 export async function fetchMe(): Promise<AuthResponse> {
   const json = await requestJson('/api/auth/me', {
     cache: 'no-store',

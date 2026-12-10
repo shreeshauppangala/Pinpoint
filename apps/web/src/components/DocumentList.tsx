@@ -68,7 +68,11 @@ export function DocumentList() {
     onSuccess: async () => {
       setDocToDelete(null);
       setActionError(null);
-      await queryClient.invalidateQueries({ queryKey: ['documents'] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['documents'] }),
+        queryClient.invalidateQueries({ queryKey: ['conversations'] }),
+        queryClient.invalidateQueries({ queryKey: ['conversation'] }),
+      ]);
     },
     onError: (err) => {
       setActionError(err instanceof ApiClientError ? err.message : 'Failed to delete document');
@@ -185,9 +189,21 @@ export function DocumentList() {
                   <p className="mt-1 text-xs text-slate-500">
                     {formatBytes(doc.sizeBytes)}
                     {doc.pageCount ? ` • ${doc.pageCount} pages` : ''}
-                    {doc.replacesId ? ' • Newer version' : ''}
+                    {doc.replacesId ? ' • Replacement version' : ''}
                   </p>
-                  {doc.status === 'failed' && doc.statusDetail ? (
+                  {doc.replacesId && (doc.status === 'queued' || doc.status === 'processing') ? (
+                    <p className="mt-1.5 text-xs text-amber-800">
+                      Newer version processing — answers still use the current active version until
+                      this finishes.
+                    </p>
+                  ) : null}
+                  {doc.replacesId && doc.status === 'failed' ? (
+                    <p className="mt-1.5 text-xs text-red-700">
+                      Replacement failed — previous version remains active.{' '}
+                      {doc.statusDetail ? `Reason: ${doc.statusDetail}` : ''}
+                    </p>
+                  ) : null}
+                  {!doc.replacesId && doc.status === 'failed' && doc.statusDetail ? (
                     <p className="mt-1.5 text-xs text-red-700">{doc.statusDetail}</p>
                   ) : null}
                 </div>

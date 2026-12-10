@@ -55,4 +55,37 @@ export class ConversationRepository {
     const res = await conversations.deleteOne({ _id: conversationId, userId }, { session });
     return res.deletedCount > 0;
   }
+
+  async replaceDocInScope(
+    userId: string,
+    oldDocId: string,
+    newDocId: string,
+    session?: ClientSession,
+  ): Promise<void> {
+    const { conversations } = getCollections(this.db);
+    await conversations.updateMany(
+      { userId, docScope: oldDocId },
+      { $set: { 'docScope.$[elem]': newDocId } },
+      { arrayFilters: [{ elem: oldDocId }], session },
+    );
+  }
+
+  async removeDocFromScope(
+    userId: string,
+    documentId: string,
+    session?: ClientSession,
+  ): Promise<void> {
+    const { conversations } = getCollections(this.db);
+    await conversations.updateMany(
+      { userId, docScope: documentId },
+      { $pull: { docScope: documentId } },
+      { session },
+    );
+  }
+
+  async deleteAllForUser(userId: string, session?: ClientSession): Promise<number> {
+    const { conversations } = getCollections(this.db);
+    const res = await conversations.deleteMany({ userId }, { session });
+    return res.deletedCount;
+  }
 }

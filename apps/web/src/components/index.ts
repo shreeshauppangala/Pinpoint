@@ -5,6 +5,7 @@ export { CitationDrawer } from './CitationDrawer';
 export { DocumentList } from './DocumentList';
 export { MessageBubble } from './MessageBubble';
 export { NotFoundNotice } from './NotFoundNotice';
+export { OfflineBanner, useOnlineStatus } from './OfflineBanner';
 export { Providers } from './Providers';
 export { ScopeSelector } from './ScopeSelector';
 export { UploadDropzone } from './UploadDropzone';

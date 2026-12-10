@@ -2,6 +2,7 @@
 
 import type { MessageSource } from '@askmydocs/shared';
 import { useQuery } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 import { fetchDocumentPage } from '@/lib/api';
 
 interface CitationDrawerProps {
@@ -47,11 +48,26 @@ function renderHighlightedText(pageText: string, snippet: string) {
 }
 
 export function CitationDrawer({ source, onClose }: CitationDrawerProps) {
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
   const pageQuery = useQuery({
     queryKey: ['document-page', source?.documentId, source?.pageStart],
     queryFn: () => fetchDocumentPage(source!.documentId, source!.pageStart),
     enabled: source !== null,
   });
+
+  useEffect(() => {
+    if (!source) return;
+    closeButtonRef.current?.focus();
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [source, onClose]);
 
   if (!source) {
     return null;
@@ -78,10 +94,11 @@ export function CitationDrawer({ source, onClose }: CitationDrawerProps) {
           <p className="text-xs text-slate-500">{pageLabel}</p>
         </div>
         <button
+          ref={closeButtonRef}
           type="button"
           onClick={onClose}
           aria-label="Close citation panel"
-          className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
         >
           Close
         </button>

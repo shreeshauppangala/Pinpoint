@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { AppSidebar, ScopeSelector } from '@/components';
@@ -61,7 +62,11 @@ export default function ChatIndexPage() {
             >
               {createMutation.isPending ? 'Starting...' : 'Start conversation'}
             </button>
-            {selectedDocIds.length > 0 ? (
+            {readyCount === 0 ? (
+              <Link href="/documents" className="text-xs font-medium text-sky-700 underline">
+                Upload documents first
+              </Link>
+            ) : selectedDocIds.length > 0 ? (
               <span className="text-xs text-slate-600">
                 Scoped to {selectedDocIds.length}{' '}
                 {selectedDocIds.length === 1 ? 'document' : 'documents'}

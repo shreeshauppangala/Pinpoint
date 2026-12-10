@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiClientError, streamChatMessage } from '@/lib/api';
 import { MessageBubble } from './MessageBubble';
+import { useOnlineStatus } from './OfflineBanner';
 
 interface ChatThreadProps {
   conversationId: string;
@@ -26,6 +27,7 @@ function stageLabel(stage: SseStage): string {
 export function ChatThread({ conversationId, initialMessages, onSelectSource }: ChatThreadProps) {
   const queryClient = useQueryClient();
   const bottomRef = useRef<HTMLDivElement>(null);
+  const isOnline = useOnlineStatus();
 
   const [messages, setMessages] = useState<MessagePublic[]>(initialMessages);
   const [question, setQuestion] = useState('');
@@ -202,13 +204,13 @@ export function ChatThread({ conversationId, initialMessages, onSelectSource }: 
                 }
               }
             }}
-            placeholder="Ask a question about your documents..."
-            disabled={isStreaming}
+            placeholder={isOnline ? 'Ask a question about your documents...' : 'Offline...'}
+            disabled={isStreaming || !isOnline}
             className="flex-1 resize-none rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none disabled:bg-slate-50"
           />
           <button
             type="submit"
-            disabled={isStreaming || question.trim().length === 0}
+            disabled={isStreaming || !isOnline || question.trim().length === 0}
             className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isStreaming ? 'Answering...' : 'Send'}

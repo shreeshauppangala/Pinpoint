@@ -23,6 +23,8 @@ export function AppSidebar({ activeConversationId }: { activeConversationId?: st
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deletePassword, setDeletePassword] = useState('');
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileDrawerId = useId();
 
   const meQuery = useQuery({ queryKey: ['auth', 'me'], queryFn: fetchMe });
   const convsQuery = useQuery({ queryKey: ['conversations'], queryFn: listConversations });
@@ -87,14 +89,25 @@ export function AppSidebar({ activeConversationId }: { activeConversationId?: st
         <Link href="/documents" className="text-base font-semibold text-slate-900">
           AskMyDocs
         </Link>
-        <button
-          type="button"
-          onClick={() => logoutMutation.mutate()}
-          disabled={logoutMutation.isPending}
-          className="rounded border border-slate-300 px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
-        >
-          Sign out
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-expanded={mobileMenuOpen}
+            aria-controls={mobileDrawerId}
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            className="rounded border border-slate-300 px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 md:hidden"
+          >
+            {mobileMenuOpen ? 'Hide chats' : 'History'}
+          </button>
+          <button
+            type="button"
+            onClick={() => logoutMutation.mutate()}
+            disabled={logoutMutation.isPending}
+            className="rounded border border-slate-300 px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          >
+            Sign out
+          </button>
+        </div>
       </div>
 
       <nav aria-label="Primary" className="space-y-1 border-b border-slate-200 p-3">
@@ -120,7 +133,10 @@ export function AppSidebar({ activeConversationId }: { activeConversationId?: st
         </Link>
       </nav>
 
-      <div className="hidden flex-1 overflow-y-auto p-3 md:block">
+      <div
+        id={mobileDrawerId}
+        className={`${mobileMenuOpen ? 'block' : 'hidden'} flex-1 overflow-y-auto p-3 md:block`}
+      >
         <p className="px-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
           Conversations
         </p>
@@ -158,7 +174,9 @@ export function AppSidebar({ activeConversationId }: { activeConversationId?: st
       </div>
 
       {meQuery.data ? (
-        <div className="hidden items-center justify-between gap-2 border-t border-slate-200 px-4 py-2.5 text-xs text-slate-500 md:flex">
+        <div
+          className={`${mobileMenuOpen ? 'flex' : 'hidden'} items-center justify-between gap-2 border-t border-slate-200 px-4 py-2.5 text-xs text-slate-500 md:flex`}
+        >
           <span className="truncate">{meQuery.data.user.email}</span>
           <button
             type="button"

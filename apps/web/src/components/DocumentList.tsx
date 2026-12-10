@@ -192,7 +192,7 @@ export function DocumentList() {
                     {doc.replacesId ? ' • Replacement version' : ''}
                   </p>
                   {doc.replacesId && (doc.status === 'queued' || doc.status === 'processing') ? (
-                    <p className="mt-1.5 text-xs text-amber-800">
+                    <p className="mt-1.5 rounded border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs text-amber-900">
                       Newer version processing — answers still use the current active version until
                       this finishes.
                     </p>
@@ -205,6 +205,22 @@ export function DocumentList() {
                   ) : null}
                   {!doc.replacesId && doc.status === 'failed' && doc.statusDetail ? (
                     <p className="mt-1.5 text-xs text-red-700">{doc.statusDetail}</p>
+                  ) : null}
+                  {doc.warnings.length > 0 ? (
+                    <details className="mt-2 text-xs text-amber-900">
+                      <summary className="cursor-pointer font-medium hover:underline">
+                        {doc.warnings.length} ingestion{' '}
+                        {doc.warnings.length === 1 ? 'warning' : 'warnings'}
+                      </summary>
+                      <ul className="mt-1 list-disc space-y-0.5 pl-4 text-amber-800">
+                        {doc.warnings.map((w, idx) => (
+                          <li key={`${w.code}-${w.page ?? idx}`}>
+                            {w.page ? `Page ${w.page}: ` : ''}
+                            {w.message}
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
                   ) : null}
                 </div>
 

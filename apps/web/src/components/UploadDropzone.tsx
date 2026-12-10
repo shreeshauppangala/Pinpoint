@@ -4,6 +4,7 @@ import type { DocumentPublic } from '@askmydocs/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { ApiClientError, UploadConflictClientError, uploadDocument } from '@/lib/api';
+import { useOnlineStatus } from './OfflineBanner';
 
 const MAX_SIZE_BYTES = 25 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = ['.pdf', '.txt', '.md'];
@@ -51,6 +52,7 @@ export function UploadDropzone() {
   const conflictDialogRef = useRef<HTMLDialogElement>(null);
   const conflictTitleId = useId();
 
+  const isOnline = useOnlineStatus();
   const [isDragging, setIsDragging] = useState(false);
   const [uploads, setUploads] = useState<UploadItem[]>([]);
   const [conflict, setConflict] = useState<PendingConflict | null>(null);
@@ -168,10 +170,11 @@ export function UploadDropzone() {
         <p className="mt-1 text-xs text-slate-500">Maximum 25 MB and 200 pages per file</p>
         <button
           type="button"
+          disabled={!isOnline}
           onClick={() => fileInputRef.current?.click()}
-          className="mt-4 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+          className="mt-4 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Choose files
+          {isOnline ? 'Choose files' : 'Offline — upload disabled'}
         </button>
       </div>
 

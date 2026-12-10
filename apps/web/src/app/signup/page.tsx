@@ -102,7 +102,7 @@ export default function SignupPage() {
           <div className="rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
             <strong>Third-party processing notice:</strong> Extracted text and page images from
             documents you upload are sent to configured third-party embedding and LLM providers
-            (OpenAI and Anthropic) to index your files and answer your questions.
+            (Google Gemini) to index your files and answer your questions.
           </div>
 
           <button

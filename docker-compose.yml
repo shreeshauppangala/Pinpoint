@@ -25,12 +25,11 @@ services:
       PORT: 4000
       MONGODB_URI: ${MONGODB_URI:-mongodb://db:27017/askmydocs?directConnection=true}
       SESSION_SECRET: ${SESSION_SECRET:-dev-session-secret-change-in-prod}
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      ANSWER_MODEL: ${ANSWER_MODEL:-claude-sonnet-5-5}
-      REWRITE_MODEL: ${REWRITE_MODEL:-claude-haiku-5-5}
-      VISION_MODEL: ${VISION_MODEL:-claude-sonnet-5-5}
-      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      ANSWER_MODEL: ${ANSWER_MODEL:-gemini-3.8-flash}
+      REWRITE_MODEL: ${REWRITE_MODEL:-gemini-3.5-flash-lite}
+      VISION_MODEL: ${VISION_MODEL:-gemini-3.8-flash}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-gemini-embedding-001}
       EMBEDDING_DIMS: ${EMBEDDING_DIMS:-1536}
       MIN_SIMILARITY: ${MIN_SIMILARITY:-0.62}
       MAX_FILE_MB: ${MAX_FILE_MB:-25}
@@ -70,12 +69,11 @@ services:
       NODE_ENV: ${NODE_ENV:-development}
       MONGODB_URI: ${MONGODB_URI:-mongodb://db:27017/askmydocs?directConnection=true}
       SESSION_SECRET: ${SESSION_SECRET:-dev-session-secret-change-in-prod}
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      ANSWER_MODEL: ${ANSWER_MODEL:-claude-sonnet-5-5}
-      REWRITE_MODEL: ${REWRITE_MODEL:-claude-haiku-5-5}
-      VISION_MODEL: ${VISION_MODEL:-claude-sonnet-5-5}
-      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      ANSWER_MODEL: ${ANSWER_MODEL:-gemini-3.8-flash}
+      REWRITE_MODEL: ${REWRITE_MODEL:-gemini-3.5-flash-lite}
+      VISION_MODEL: ${VISION_MODEL:-gemini-3.8-flash}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-gemini-embedding-001}
       EMBEDDING_DIMS: ${EMBEDDING_DIMS:-1536}
       MIN_SIMILARITY: ${MIN_SIMILARITY:-0.62}
       MAX_FILE_MB: ${MAX_FILE_MB:-25}

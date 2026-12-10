@@ -1,6 +1,10 @@
-export { OpenAIEmbeddingProvider, type EmbeddingProvider } from './embeddings.js';
 export {
-  AnthropicLlmProvider,
+  GeminiEmbeddingProvider,
+  type EmbedBatchOptions,
+  type EmbeddingProvider,
+} from './embeddings.js';
+export {
+  GeminiLlmProvider,
   type ChatLlmProvider,
   type ChatTurn,
   type VisionProvider,

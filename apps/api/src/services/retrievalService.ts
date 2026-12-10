@@ -86,7 +86,9 @@ export class RetrievalService {
       }
     }
 
-    const [queryVector] = await this.embeddings.embedBatch([standaloneQuestion]);
+    const [queryVector] = await this.embeddings.embedBatch([standaloneQuestion], {
+      taskType: 'RETRIEVAL_QUERY',
+    });
     if (!queryVector) {
       throw new Error('Failed to generate query embedding');
     }

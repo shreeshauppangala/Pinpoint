@@ -1,4 +1,4 @@
-import Anthropic from '@anthropic-ai/sdk';
+import { GoogleGenAI, type Content } from '@google/genai';
 import {
   ANSWER_SYSTEM_PROMPT,
   buildAnswerUserMessage,
@@ -31,8 +31,9 @@ export interface ChatLlmProvider {
   }): Promise<string>;
 }
 
-export class AnthropicLlmProvider implements VisionProvider, ChatLlmProvider {
-  private readonly client: Anthropic | null;
+/** Vision and chat LLM provider backed by Google Gemini (`@google/genai`). */
+export class GeminiLlmProvider implements VisionProvider, ChatLlmProvider {
+  private readonly client: GoogleGenAI | null;
   private readonly visionModel: string;
   private readonly answerModel: string;
   private readonly rewriteModel: string;
@@ -43,50 +44,43 @@ export class AnthropicLlmProvider implements VisionProvider, ChatLlmProvider {
     answerModel?: string;
     rewriteModel?: string;
   }) {
-    this.client = options.apiKey ? new Anthropic({ apiKey: options.apiKey }) : null;
-    this.visionModel = options.visionModel ?? 'claude-sonnet-5-5';
-    this.answerModel = options.answerModel ?? 'claude-sonnet-5-5';
-    this.rewriteModel = options.rewriteModel ?? 'claude-haiku-5-5';
+    this.client = options.apiKey ? new GoogleGenAI({ apiKey: options.apiKey }) : null;
+    this.visionModel = options.visionModel ?? 'gemini-3.8-flash';
+    this.answerModel = options.answerModel ?? 'gemini-3.8-flash';
+    this.rewriteModel = options.rewriteModel ?? 'gemini-3.5-flash-lite';
   }
 
   async extractPageMarkdown(pdfPageBytes: Uint8Array, pageNumber: number): Promise<string> {
     if (!this.client) {
-      throw new Error('ANTHROPIC_API_KEY is not configured');
+      throw new Error('GEMINI_API_KEY is not configured');
     }
 
     const pdfBase64 = Buffer.from(pdfPageBytes).toString('base64');
-    const response = await this.client.messages.create({
+    const response = await this.client.models.generateContent({
       model: this.visionModel,
-      max_tokens: 4096,
-      system: VISION_SYSTEM_PROMPT,
-      messages: [
+      contents: [
         {
           role: 'user',
-          content: [
+          parts: [
             {
-              type: 'document',
-              source: {
-                type: 'base64',
-                media_type: 'application/pdf',
+              inlineData: {
+                mimeType: 'application/pdf',
                 data: pdfBase64,
               },
             },
             {
-              type: 'text',
               text: buildVisionUserPrompt(pageNumber),
             },
           ],
         },
       ],
+      config: {
+        systemInstruction: VISION_SYSTEM_PROMPT,
+        maxOutputTokens: 8192,
+      },
     });
 
-    const textParts: string[] = [];
-    for (const block of response.content) {
-      if (block.type === 'text') {
-        textParts.push(block.text);
-      }
-    }
-    return textParts.join('\n').trim();
+    return (response.text ?? '').trim();
   }
 
   async rewriteQuery(history: RewriteTurn[], question: string): Promise<string> {
@@ -94,28 +88,19 @@ export class AnthropicLlmProvider implements VisionProvider, ChatLlmProvider {
       return question;
     }
     if (!this.client) {
-      throw new Error('ANTHROPIC_API_KEY is not configured');
+      throw new Error('GEMINI_API_KEY is not configured');
     }
 
-    const response = await this.client.messages.create({
+    const response = await this.client.models.generateContent({
       model: this.rewriteModel,
-      max_tokens: 256,
-      system: REWRITE_SYSTEM_PROMPT,
-      messages: [
-        {
-          role: 'user',
-          content: buildRewriteUserMessage(history, question),
-        },
-      ],
+      contents: buildRewriteUserMessage(history, question),
+      config: {
+        systemInstruction: REWRITE_SYSTEM_PROMPT,
+        maxOutputTokens: 1024,
+      },
     });
 
-    const textParts: string[] = [];
-    for (const block of response.content) {
-      if (block.type === 'text') {
-        textParts.push(block.text);
-      }
-    }
-    const rewritten = textParts.join(' ').trim();
+    const rewritten = (response.text ?? '').trim();
     return rewritten || question;
   }
 
@@ -127,36 +112,35 @@ export class AnthropicLlmProvider implements VisionProvider, ChatLlmProvider {
     onToken: (delta: string) => void;
   }): Promise<string> {
     if (!this.client) {
-      throw new Error('ANTHROPIC_API_KEY is not configured');
+      throw new Error('GEMINI_API_KEY is not configured');
     }
 
-    const recentHistory = params.history.slice(-6).map((turn) => ({
-      role: turn.role,
-      content: turn.content,
-    }));
+    const contents: Content[] = [
+      ...params.history.slice(-6).map((turn) => ({
+        role: turn.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: turn.content }],
+      })),
+      {
+        role: 'user',
+        parts: [{ text: buildAnswerUserMessage(params.question, params.sources) }],
+      },
+    ];
 
     // Note: No tools are provided to the answer model (SEC-1).
-    const stream = await this.client.messages.create(
-      {
-        model: this.answerModel,
-        max_tokens: 1536,
-        stream: true,
-        system: ANSWER_SYSTEM_PROMPT,
-        messages: [
-          ...recentHistory,
-          {
-            role: 'user',
-            content: buildAnswerUserMessage(params.question, params.sources),
-          },
-        ],
+    const stream = await this.client.models.generateContentStream({
+      model: this.answerModel,
+      contents,
+      config: {
+        systemInstruction: ANSWER_SYSTEM_PROMPT,
+        maxOutputTokens: 4096,
+        ...(params.signal ? { abortSignal: params.signal } : {}),
       },
-      params.signal ? { signal: params.signal } : undefined,
-    );
+    });
 
     let fullText = '';
-    for await (const event of stream) {
-      if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
-        const delta = event.delta.text;
+    for await (const chunk of stream) {
+      const delta = chunk.text;
+      if (delta) {
         fullText += delta;
         params.onToken(delta);
       }

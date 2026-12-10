@@ -16,7 +16,7 @@ AskMyDocs is a single-tenant-isolated RAG web application built as an npm worksp
    cp .env.example .env
    ```
 
-   Set `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, and a strong `SESSION_SECRET` (required to be >= 32 non-default characters when `NODE_ENV=production`).
+   Set `GEMINI_API_KEY` (Google AI Studio free tier supports `gemini-3.8-flash`, `gemini-3.5-flash-lite`, and `gemini-embedding-001`) and a strong `SESSION_SECRET` (required to be >= 32 non-default characters when `NODE_ENV=production`).
 
 2. Start all services (`db`, `api`, `worker`, `web`):
 
@@ -52,10 +52,11 @@ Express API ----------------------------+
    |                |                    |
    | insert job     | SSE answer stream  |
    v                v                    v
-jobs collection  Retrieval service    Anthropic API
+jobs collection  Retrieval service    Google Gemini API
    |             (hybrid search)      (rewrite, answer, vision)
    v                |
-Ingestion worker    |  OpenAI embeddings API
+Ingestion worker    |  Gemini Embeddings API
+ parse > chunk >    |  (gemini-embedding-001)
  parse > chunk >    |
  embed > store      v
    |           MongoDB (replica set)
@@ -70,8 +71,8 @@ Storage volume (original files, random UUID keys)
 ### Ingestion pipeline (`apps/api/src/services/ingestionService.ts`)
 
 1. **Validate & queue:** Multer streams uploads to a temp directory; `DocumentService` checks extension allowlist (`.pdf`, `.txt`, `.md`), size (`MAX_FILE_MB=25`), magic bytes (`%PDF-` for PDFs, no NUL bytes for text/markdown), per-user limit (`MAX_DOCS_PER_USER=100`), SHA-256 content-hash deduplication, and filename conflicts (`409` unless `replacesDocumentId` is provided). Files move to `STORAGE_DIR` under random UUID keys and a job is queued in `jobs`.
-2. **Parse & selective vision fallback:** `unpdf` extracts per-page positioned text and scores table likelihood (`parse.ts`). Pages with `< 40` characters or high table-likelihood are split individually with `pdf-lib` and sent to Claude Vision (`vision.ts`) up to `MAX_VISION_PAGES=40`, emitting `UNREADABLE_PAGE` / cap warnings when pages cannot be read. Plain `.txt`/`.md` files are paginated into ~3,000-character logical pages.
-3. **Chunk & embed:** `chunk.ts` creates ~500-token chunks with ~60-token overlap, keeping Markdown tables as atomic `kind: 'table'` chunks (repeating headers when tables > 800 tokens are split). `embed.ts` embeds batches of 64 with document/page/section context prefixes.
+2. **Parse & selective vision fallback:** `unpdf` extracts per-page positioned text and scores table likelihood (`parse.ts`). Pages with `< 40` characters or high table-likelihood are split individually with `pdf-lib` and sent to Gemini (`vision.ts`) up to `MAX_VISION_PAGES=40`, emitting `UNREADABLE_PAGE` / cap warnings when pages cannot be read. Plain `.txt`/`.md` files are paginated into ~3,000-character logical pages.
+3. **Chunk & embed:** `chunk.ts` creates ~500-token chunks with ~60-token overlap, keeping Markdown tables as atomic `kind: 'table'` chunks (repeating headers when tables > 800 tokens are split). `embed.ts` embeds batches of 64 via `gemini-embedding-001` (`EMBEDDING_DIMS=1536`) with document/page/section context prefixes.
 4. **Index consistency & atomic swap:** Chunks are inserted with `active: false`, probed via `$vectorSearch` until `chunks_vec` sees them, and activated in a single MongoDB transaction. If `replacesId` is set, the same transaction deletes the old document, its chunks, jobs, and citing assistant messages, updates `conversations.docScope`, and deletes the old file post-commit.
 
 ### Retrieval & answering (`retrievalService.ts`, `chatService.ts`)
@@ -92,7 +93,7 @@ Storage volume (original files, random UUID keys)
 | **Replace-on-upload atomic swap (`replacesDocumentId`)**                             | Multi-version document history             | Keeps the previous version live during ingestion/failure and atomically swaps in one transaction so old and new chunks are never simultaneously retrievable.                                                                                                                     |
 | **Hard delete including citing assistant messages**                                  | Nullifying `sources` while keeping answers | Answers derived from a deleted document still leak its facts; deleting citing messages inside the same transaction removes derived content too.                                                                                                                                  |
 | **Refuse-when-unsure gate + post-stream citation validation**                        | Returning best-effort ungrounded answers   | Enforces "no answer beats a wrong answer" by skipping the LLM below `MIN_SIMILARITY` (when no keyword hit exists) and stripping fabricated `[S#]` markers.                                                                                                                       |
-| **Selective Claude Vision fallback capped per document**                             | Running OCR/vision on every page           | Reserves slower, metered vision calls for scanned pages and high table-likelihood pages while keeping native text extraction fast.                                                                                                                                               |
+| **Selective Gemini multimodal fallback capped per document**                         | Running OCR/vision on every page           | Reserves slower, rate-limited vision calls for scanned pages and high table-likelihood pages while keeping native text extraction fast.                                                                                                                                          |
 | **`@node-rs/argon2` for password hashing**                                           | `node-argon2`                              | Prebuilt `musl` binaries run on `node:22-alpine` without adding `python3`/`make`/`g++` to the container image.                                                                                                                                                                   |
 
 ---
@@ -104,7 +105,7 @@ Storage volume (original files, random UUID keys)
 | **Trustworthy answers** | System prompt rules, `<source>` wrapping, `MIN_SIMILARITY` gate, `[S#]` validation, `NotFoundNotice`, `CitationDrawer`                                                        | [chat.test.ts](apps/api/src/test/chat.test.ts), [chunk.test.ts](apps/api/src/test/chunk.test.ts)                                                                                                                                                               |
 | **Privacy**             | Argon2id + hashed opaque sessions, `Origin` check, `requireUser` from session only, `404` cross-tenant responses, `ScopedDb` wrapper                                          | [auth.test.ts](apps/api/src/test/auth.test.ts), [isolation-hardening.test.ts](apps/api/src/test/isolation-hardening.test.ts), [scoped-db.test.ts](apps/api/src/test/scoped-db.test.ts)                                                                         |
 | **Versions**            | `replacesDocumentId`, `409` filename-match conflict dialog, live old version during processing/failure, atomic swap, SHA-256 dedup                                            | [versions-deletion.test.ts](apps/api/src/test/versions-deletion.test.ts), [ingestion.test.ts](apps/api/src/test/ingestion.test.ts)                                                                                                                             |
-| **Long PDFs & tables**  | Per-page positioned extraction, table-likelihood scoring, `pdf-lib` + Claude vision fallback, atomic/header-repeated table chunks, warnings, limits                           | [ingestion.test.ts](apps/api/src/test/ingestion.test.ts), [chunk.test.ts](apps/api/src/test/chunk.test.ts), [isolation-hardening.test.ts](apps/api/src/test/isolation-hardening.test.ts)                                                                       |
+| **Long PDFs & tables**  | Per-page positioned extraction, table-likelihood scoring, `pdf-lib` + Gemini vision fallback, atomic/header-repeated table chunks, warnings, limits                           | [ingestion.test.ts](apps/api/src/test/ingestion.test.ts), [chunk.test.ts](apps/api/src/test/chunk.test.ts), [isolation-hardening.test.ts](apps/api/src/test/isolation-hardening.test.ts)                                                                       |
 | **Untrusted content**   | Magic-byte/extension/size checks, random UUID storage keys, strict Zod schemas, tool-less LLM + `<source>` delimiting, `rehype-sanitize` (no images), CSP/Helmet, rate limits | [ingestion.test.ts](apps/api/src/test/ingestion.test.ts), [chat.test.ts](apps/api/src/test/chat.test.ts), [isolation-hardening.test.ts](apps/api/src/test/isolation-hardening.test.ts), [packages/shared/src/index.test.ts](packages/shared/src/index.test.ts) |
 | **Deletion**            | Transactional removal of document, chunks, jobs, citing messages, `docScope` refs, stored file, and `DELETE /api/auth/account`                                                | [versions-deletion.test.ts](apps/api/src/test/versions-deletion.test.ts)                                                                                                                                                                                       |
 
@@ -115,7 +116,7 @@ Storage volume (original files, random UUID keys)
 - **Automated tests (all passing against `mongodb/mongodb-atlas-local`, with mocked `EmbeddingProvider`, `VisionProvider`, and `ChatLlmProvider`):**
   - `@askmydocs/shared`: **6/6** passing (`packages/shared/src/index.test.ts`)
   - `@askmydocs/api`: **40/40** passing across 10 test files (`config`, `chunk`, `migrate`, `health`, `auth`, `ingestion`, `chat`, `versions-deletion`, `isolation-hardening`, `scoped-db`)
-- **Live-provider evaluation set:** The manual 25-question live evaluation run against external documents (`PRD section 14`) has **not** been run in this workspace (requires live `ANTHROPIC_API_KEY` and `OPENAI_API_KEY`). `MIN_SIMILARITY=0.62` is therefore currently at its PRD starting default rather than empirically tuned on live embeddings.
+- **Live-provider evaluation set:** The manual 25-question live evaluation run against external documents (`PRD section 14`) has **not** been run in this workspace (requires a live `GEMINI_API_KEY`). `MIN_SIMILARITY=0.62` is therefore currently at its PRD starting default rather than empirically tuned on live embeddings.
 
 ---
 
@@ -134,7 +135,7 @@ Storage volume (original files, random UUID keys)
 
 - **S3-compatible object storage adapter:** The `StorageAdapter` interface is implemented in `apps/api/src/providers/storage.ts`, with only `LocalStorageAdapter` built for local volume runs.
 - **Automated browser E2E tests (Playwright/Cypress):** Next.js routes, middleware, and React components are verified via TypeScript (`tsc --noEmit`), ESLint, `next build`, and API integration tests, without automated headless browser E2E specs.
-- **Live 25-question evaluation harness:** Not yet executed against live OpenAI/Anthropic APIs.
+- **Live 25-question evaluation harness:** Not yet executed against live Gemini APIs.
 
 ---
 
@@ -142,7 +143,7 @@ Storage volume (original files, random UUID keys)
 
 - **Grounded hallucinations:** Even with inline `[S#]` citations, a model can misread a table cell or conflate two clauses; citations make errors verifiable, not impossible.
 - **Prompt injection residual risk:** Delimiting `<source>` blocks, disabling model tools, and sanitizing Markdown reduce impact rather than eliminating adversarial text attempts.
-- **Third-party data transmission & retention:** Uploaded text and flagged page images are sent to OpenAI (embeddings) and Anthropic (vision/rewrite/answers). Hard deletion removes local files and MongoDB records but cannot reach external backups or provider-side retention.
+- **Third-party data transmission & retention:** Uploaded text and flagged page images are sent to Google Gemini (embeddings, vision, query rewrite, and answers). On the Gemini API free tier, prompts and files may be used by Google per AI Studio's free-tier terms. Hard deletion removes local files and MongoDB records but cannot reach external backups or provider-side retention.
 - **Search-index eventual consistency:** `chunks_vec` and `chunks_text` update asynchronously; ingestion probes the index before activation and retrieval re-hydrates winners from `chunks` with `{ userId, active: true }` and `status: 'ready'`.
 - **Table/scan extraction quality:** Dense or degraded scans beyond `MAX_VISION_PAGES` or failed vision calls rely on warning badges rather than guaranteed extraction.
 - **Threshold calibration:** `MIN_SIMILARITY=0.62` has not yet been calibrated against a live multi-document evaluation corpus.

@@ -16,8 +16,8 @@ import {
   type UserRateLimitOptions,
 } from './middleware/rateLimit.js';
 import { createRequireUser } from './middleware/requireUser.js';
-import { OpenAIEmbeddingProvider, type EmbeddingProvider } from './providers/embeddings.js';
-import { AnthropicLlmProvider, type ChatLlmProvider } from './providers/llm.js';
+import { GeminiEmbeddingProvider, type EmbeddingProvider } from './providers/embeddings.js';
+import { GeminiLlmProvider, type ChatLlmProvider } from './providers/llm.js';
 import { LocalStorageAdapter, type StorageAdapter } from './providers/storage.js';
 import { ChunkRepository } from './repositories/chunkRepository.js';
 import { ConversationRepository } from './repositories/conversationRepository.js';
@@ -101,15 +101,15 @@ export function createApp({
   const storageAdapter = storage ?? new LocalStorageAdapter(config.STORAGE_DIR);
   const embeddingProvider =
     embeddings ??
-    new OpenAIEmbeddingProvider({
-      apiKey: config.OPENAI_API_KEY,
+    new GeminiEmbeddingProvider({
+      apiKey: config.GEMINI_API_KEY,
       model: config.EMBEDDING_MODEL,
       dimensions: config.EMBEDDING_DIMS,
     });
   const llmProvider =
     llm ??
-    new AnthropicLlmProvider({
-      apiKey: config.ANTHROPIC_API_KEY,
+    new GeminiLlmProvider({
+      apiKey: config.GEMINI_API_KEY,
       visionModel: config.VISION_MODEL,
       answerModel: config.ANSWER_MODEL,
       rewriteModel: config.REWRITE_MODEL,

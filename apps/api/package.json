@@ -15,8 +15,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.19.0",
     "@askmydocs/shared": "*",
+    "@google/genai": "^3.9.0",
     "@node-rs/argon2": "^2.2.2",
     "cookie-parser": "^1.4.7",
     "express": "^5.1.0",
@@ -24,7 +24,6 @@
     "helmet": "^8.1.0",
     "mongodb": "^7.8.0",
     "multer": "^2.5.0",
-    "openai": "^7.72.0",
     "pdf-lib": "^1.17.1",
     "pino": "^9.6.0",
     "pino-http": "^10.4.0",

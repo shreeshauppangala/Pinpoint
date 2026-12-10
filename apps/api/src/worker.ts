@@ -5,9 +5,9 @@ import { ScopedDbContext } from './db/scopedDb.js';
 import { SystemQueries } from './db/systemQueries.js';
 import { createLogger } from './logger.js';
 import {
-  AnthropicLlmProvider,
+  GeminiEmbeddingProvider,
+  GeminiLlmProvider,
   LocalStorageAdapter,
-  OpenAIEmbeddingProvider,
 } from './providers/index.js';
 import {
   ChunkRepository,
@@ -37,14 +37,14 @@ async function main(): Promise<void> {
   const messages = new MessageRepository(scoped);
   const conversations = new ConversationRepository(scoped);
   const storage = new LocalStorageAdapter(config.STORAGE_DIR);
-  const embeddings = new OpenAIEmbeddingProvider({
-    apiKey: config.OPENAI_API_KEY,
+  const embeddings = new GeminiEmbeddingProvider({
+    apiKey: config.GEMINI_API_KEY,
     model: config.EMBEDDING_MODEL,
     dimensions: config.EMBEDDING_DIMS,
   });
-  const vision = config.ANTHROPIC_API_KEY
-    ? new AnthropicLlmProvider({
-        apiKey: config.ANTHROPIC_API_KEY,
+  const vision = config.GEMINI_API_KEY
+    ? new GeminiLlmProvider({
+        apiKey: config.GEMINI_API_KEY,
         visionModel: config.VISION_MODEL,
       })
     : null;

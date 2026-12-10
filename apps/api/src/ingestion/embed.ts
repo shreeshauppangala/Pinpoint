@@ -26,7 +26,7 @@ export async function embedChunks(
   for (let i = 0; i < chunks.length; i += EMBED_BATCH_SIZE) {
     const batch = chunks.slice(i, i + EMBED_BATCH_SIZE);
     const inputs = batch.map((chunk) => buildEmbeddingInput(filename, chunk));
-    const vectors = await provider.embedBatch(inputs);
+    const vectors = await provider.embedBatch(inputs, { taskType: 'RETRIEVAL_DOCUMENT' });
 
     if (vectors.length !== batch.length) {
       throw new Error(
